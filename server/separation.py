@@ -17,7 +17,7 @@ MAX_TRACK_SECONDS = 1_800
 SEGMENT_SECONDS = 30
 OVERLAP_SECONDS = 3
 WEIGHTS = Path(__file__).resolve().parents[1] / '.weights'
-NOT_ENOUGH_VOICES = '無法分辨出兩個聲部。請試用人聲更清楚、重疊和聲較多的片段。'
+NO_VOCALS = '無法辨識人聲。請換一段人聲較清楚的錄音。'
 
 torch.set_num_threads(4)
 
@@ -33,9 +33,14 @@ def separate(samples: Audio, *, acappella: bool) -> Audio:
         raise ValueError('音量太低，無法分析聲部。')
 
     vocals = mono if acappella else _extract_vocals(samples, level)
+    if not np.isfinite(vocals).all() or vocals.std() < level * 0.01:
+        raise ValueError(NO_VOCALS)
     voices = _split_voices(vocals, level)
-    if len(voices) < 2:
-        raise ValueError(NOT_ENOUGH_VOICES)
+    if not acappella and len(voices) < 2:
+        # Retain the complete vocal stem even when individual pitches cannot be tracked.
+        voices = [vocals]
+    if not voices:
+        raise ValueError(NO_VOCALS)
     tracks = len(voices) + 1
     if tracks * len(samples) > MAX_TRACK_SECONDS * INPUT_RATE:
         raise ValueError(f'共 {tracks} 軌，請縮短至 {MAX_TRACK_SECONDS // tracks} 秒以內。')

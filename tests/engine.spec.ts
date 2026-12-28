@@ -21,6 +21,12 @@ test('test_catalog_when_searching_registered_link_then_splits_and_plays_without_
   await expect(page.locator('#title')).toHaveText('二部和聲', { timeout: 30000 })
   await expect(page.locator('#mixer h3')).toHaveText(['人聲 1 · 高', '人聲 2 · 低', '伴奏與殘音'])
   await expect(page.locator('#estimate')).toBeVisible()
+  const group = page.getByRole('slider', { name: '已分出的人聲' })
+  await group.fill('0')
+  await expect(page.locator('#vocalPercent')).toHaveText('0%')
+  await expect(page.locator('#mixer output')).toHaveText(['80%', '80%', '80%'])
+  await page.locator('#reset').click()
+  await expect(group).toHaveValue('100')
   await page.locator('#mixer input').first().fill('0')
   await page.locator('#play').click()
   await expect.poll(async () => Number(await page.locator('#position').inputValue())).toBeGreaterThan(.1)
@@ -90,7 +96,7 @@ test('test_record_when_stopped_then_submits_vocals_releases_mic_and_reports_mode
   // Arrange
   await useVocalMicrophone(page)
   await page.route('**/api/separate*', route =>
-    route.fulfill({ status: 422, json: { detail: '無法分辨出兩個聲部。' } }))
+    route.fulfill({ status: 422, json: { detail: '無法辨識人聲。' } }))
   await page.locator('#import').click()
   await page.locator('#record').click()
   await expect(page.locator('#recordState')).toContainText('0:02')
@@ -105,7 +111,7 @@ test('test_record_when_stopped_then_submits_vocals_releases_mic_and_reports_mode
   expect(pcm.some(byte => byte !== 0)).toBe(true)
   expect(await page.evaluate(() => (window as Window & { testStream?: MediaStream })
     .testStream?.getTracks()[0].readyState)).toBe('ended')
-  await expect(page.locator('#problem')).toContainText('兩個聲部')
+  await expect(page.locator('#problem')).toContainText('無法辨識人聲')
 })
 
 test('test_sharing_when_configured_then_publish_is_enabled_after_separation', async ({ page }) => {
@@ -377,4 +383,44 @@ test('test_clip_when_cancelled_during_analysis_then_drops_result_and_resets_dial
   await expect(page.locator('#clip')).toBeHidden()
   await expect(page.locator('#welcome')).toBeVisible()
   await expect(page.locator('#title')).toBeEmpty()
+})
+
+
+test('test_import_when_vocals_are_combined_then_two_tracks_mix_and_export_offline', async ({ page, browser }, info) => {
+  // Arrange. Combine real separated voices to simulate a single vocal estimate.
+  const { pathToFileURL } = await import('node:url')
+  await page.route('**/api/separate*', async route => {
+    const response = await route.fetch()
+    const count = Number(response.headers()['x-parts'])
+    const samples = new Float32Array(Uint8Array.from(await response.body()).buffer)
+    const frames = samples.length / count
+    const pair = samples.slice(-2 * frames)
+    for (let i = 0; i < samples.length - pair.length; i++) pair[i % frames] += samples[i]
+    await route.fulfill({ body: Buffer.from(pair.buffer), headers: { 'X-Parts': '2' } })
+  })
+  await page.locator('#search').fill('二部和聲')
+  await page.locator('#matches button').filter({ hasText: '二部和聲' }).click()
+  const names = ['已分出的人聲', '伴奏與殘音']
+  await expect(page.locator('#mixer h3')).toHaveText(names, { timeout: 30000 })
+  await expect(page.locator('#vocalGroup')).toBeHidden()
+
+  // Act
+  await page.locator('#mixer input').first().fill('0')
+  await expect(page.locator('#mixer output')).toHaveText(['0%', '80%'])
+  const download = page.waitForEvent('download')
+  await page.locator('#export').click()
+  const path = info.outputPath('two-tracks.html')
+  await (await download).saveAs(path)
+  const offline = await browser.newPage({ offline: true })
+  try {
+    await offline.goto(pathToFileURL(path).href)
+    // Assert
+    await expect(offline.locator('#mixer h3')).toHaveText(names)
+    await offline.locator('#mixer input').last().fill('0')
+    await expect(offline.locator('#mixer output')).toHaveText(['80%', '0%'])
+    await offline.locator('#play').click()
+    await expect.poll(async () => Number(await offline.locator('#position').inputValue())).toBeGreaterThan(.1)
+  } finally {
+    await offline.close()
+  }
 })

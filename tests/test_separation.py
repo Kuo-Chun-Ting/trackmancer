@@ -35,10 +35,14 @@ def test_separate_when_model_reports_one_voice_then_no_fake_harmony() -> None:
         'active': np.array([True]), 'sources': samples[:, 0][None, :], 'f0': np.array([[330.0]]),
     }
 
-    # Act & Assert
+    # Act
     with patch('server.separation._vespa', return_value=stub_model):
-        with pytest.raises(ValueError, match='兩個聲部'):
-            separate(samples, acappella=True)
+        parts = separate(samples, acappella=True)
+
+    # Assert
+    assert parts.shape == (2, OUTPUT_RATE * 2)
+    np.testing.assert_allclose(parts[0], resample_poly(samples[:, 0], OUTPUT_RATE, RATE), atol=1e-6)
+    np.testing.assert_allclose(parts[1], 0, atol=1e-6)
 
 
 def test_separate_when_short_final_segment_then_keeps_original_duration() -> None:
@@ -55,7 +59,7 @@ def test_separate_when_short_final_segment_then_keeps_original_duration() -> Non
     assert parts.shape == (3, len(original))
 
 
-def test_separate_when_second_voice_is_residue_then_rejects_mix() -> None:
+def test_separate_when_second_voice_is_residue_then_keeps_one_voice() -> None:
     # Arrange
     samples = stereo_mix(stems('M1 M3', RATE * 2))
     voice = samples[:, 0]
@@ -66,10 +70,14 @@ def test_separate_when_second_voice_is_residue_then_rejects_mix() -> None:
         'f0': np.array([[330.0], [220.0]]),
     }
 
-    # Act & Assert
+    # Act
     with patch('server.separation._vespa', return_value=stub_model):
-        with pytest.raises(ValueError, match='兩個聲部'):
-            separate(samples, acappella=True)
+        parts = separate(samples, acappella=True)
+
+    # Assert
+    assert parts.shape == (2, OUTPUT_RATE * 2)
+    np.testing.assert_allclose(parts[0], resample_poly(samples[:, 0], OUTPUT_RATE, RATE), atol=1e-6)
+    np.testing.assert_allclose(parts[1], 0, atol=1e-6)
 
 
 def test_separate_when_silent_then_rejects_before_inference() -> None:
@@ -94,3 +102,34 @@ def test_match_overlap_when_two_voices_swap_then_restores_order_and_keeps_silent
 
     # Assert
     np.testing.assert_array_equal(order, [1, 0, 2, 3])
+
+
+@pytest.mark.parametrize('detected', [0, 1])
+def test_separate_when_harmony_is_unclear_then_preserves_full_vocal_stem(detected: int) -> None:
+    # Arrange. Each group contains two overlapping human parts.
+    vocals = stems('M1 M3', RATE * 2).sum(axis=0)
+    remainder = stems('H1 L2', RATE * 2).sum(axis=0)
+    samples = stereo_mix(np.stack([vocals, remainder]))
+    estimates = [vocals * 0.6] if detected else []
+
+    # Act
+    with patch('server.separation._extract_vocals', return_value=vocals), \
+            patch('server.separation._split_voices', return_value=estimates):
+        parts = separate(samples, acappella=False)
+
+    # Assert
+    expected = resample_poly(np.stack([vocals, remainder]), OUTPUT_RATE, RATE, axis=1)
+    np.testing.assert_allclose(parts, expected, rtol=0, atol=1e-6)
+
+
+def test_separate_when_no_vocals_are_detected_then_rejects_empty_estimates() -> None:
+    # Arrange
+    samples = stereo_mix(stems('M1 M3', RATE * 2))
+
+    # Act & Assert
+    with patch('server.separation._extract_vocals', return_value=samples[:, 0] * 0):
+        with pytest.raises(ValueError, match='無法辨識人聲'):
+            separate(samples, acappella=False)
+    with patch('server.separation._split_voices', return_value=[]):
+        with pytest.raises(ValueError, match='無法辨識人聲'):
+            separate(samples, acappella=True)

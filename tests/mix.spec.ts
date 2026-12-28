@@ -28,3 +28,15 @@ test('test_mixGains_when_solo_is_silent_then_nothing_leaks_through', () => {
   expect(muted).toEqual([0, 0, 0])
   expect(zero).toEqual([0, 0, 0])
 })
+
+test('test_mixGains_when_scaling_vocals_then_preserves_balance_and_residual', () => {
+  // Arrange
+  const parts = [80, 40, 60, 100].map(volume => ({ volume, muted: false }))
+  parts[2].muted = true
+
+  // Act & Assert
+  expect(mixGains(parts, null, 50)).toEqual([0.1, 0.05, 0, 0.25])
+  expect(mixGains(parts, null, 0)).toEqual([0, 0, 0, 0.25])
+  expect(mixGains(parts, 1, 0)).toEqual([0, 0, 0, 0])
+  expect(mixGains(parts, null, 100)).toEqual([0.2, 0.1, 0, 0.25])
+})

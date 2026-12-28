@@ -28,7 +28,7 @@ export async function separateBuffer(audio: AudioBuffer, title: string, acappell
   const count = Number(res.headers.get('X-Parts'))
   const frames = Math.ceil(pcm.length / 2 * RATE / analysisRate)
   const samples = new Float32Array(await res.arrayBuffer())
-  if (!Number.isInteger(count) || count < 3 || count > 6 || samples.length !== count * frames) {
+  if (!Number.isInteger(count) || count < 2 || count > 6 || samples.length !== count * frames) {
     throw new Error('分離結果不完整，請重新試一次。')
   }
   const tracks = Array.from({ length: count }, (_, i) => {
@@ -41,6 +41,7 @@ export async function separateBuffer(audio: AudioBuffer, title: string, acappell
 
 export function partName(i: number, count: number, acappella: boolean): string {
   if (i === count - 1) return acappella ? '其餘聲音' : '伴奏與殘音'
+  if (count === 2) return '已分出的人聲'
   const label = i === 0 ? '高' : i === count - 2 ? '低' : '中'
   return '人聲 ' + (i + 1) + ' · ' + label
 }

@@ -1,5 +1,6 @@
 from unittest.mock import MagicMock, patch
 
+import pytest
 from fastapi.testclient import TestClient
 
 from server.app import app
@@ -49,13 +50,14 @@ def test_practice_when_exporting_locally_then_never_publishes_without_opt_in() -
     mock_publish.assert_not_called()
 
 
+@pytest.mark.parametrize('count', [2, 3])
 @patch('server.practice.PLAYER', TEST_PLAYER)
-def test_practice_when_publishing_then_returns_only_link_to_packaged_page() -> None:
+def test_practice_when_publishing_then_returns_only_link_to_packaged_page(count: int) -> None:
     # Arrange
     client = TestClient(app, base_url=ORIGIN)
     headers = {'Origin': ORIGIN, 'Content-Type': 'application/octet-stream'}
-    data = practice_tracks(3, 1).tobytes()
-    url = '/api/practice?title=demo&count=3&acappella=false&publish=true'
+    data = practice_tracks(count, 1).tobytes()
+    url = f'/api/practice?title=demo&count={count}&acappella=false&publish=true'
 
     # Act
     with patch('server.app.BUCKET', 'choir'), patch('server.app.REGION', 'us-west-2'), \

@@ -309,11 +309,19 @@
         </article>
       </section>
       <section class="scope" data-name="本機分離與錄音" data-file="tests/engine.spec.ts">
+        <article data-test="test_import_when_vocals_are_combined_then_two_tracks_mix_and_export_offline">
+          <h2>兩軌練習頁</h2>
+          <dl>
+            <dt>Arrange</dt><dd>合併真人和聲分離結果，模擬一條人聲。</dd>
+            <dt>Act</dt><dd>關閉人聲，匯出後離線開啟並關閉伴奏。</dd>
+            <dt>Assert</dt><dd>兩軌可獨立控制，沒有重複的人聲推桿，離線可播放。</dd>
+          </dl>
+        </article>
         <article data-test="test_catalog_when_searching_registered_link_then_splits_and_plays_without_file">
           <h2>用已登錄連結開啟本機歌曲</h2>
           <dl>
             <dt>Arrange</dt><dd>啟動本機服務，登錄真人錄音《二部和聲》，監看對外請求。</dd>
-            <dt>Act</dt><dd>貼上登錄連結，點選搜尋結果，將高聲部歸零再播放。</dd>
+            <dt>Act</dt><dd>貼上登錄連結，點選搜尋結果，將已分出的人聲歸零、重設，再將高聲部歸零並播放。</dd>
             <dt>Assert</dt><dd>30 秒內顯示歌名。高、低人聲及伴奏與殘音三軌顯示 0%、80%、80%，有估算提示，進度超過 0.1 秒。網址含 #song=local，無外部 HTTP 請求。</dd>
           </dl>
         </article>
@@ -338,7 +346,7 @@
           <dl>
             <dt>Arrange</dt><dd>以真人二部和聲模擬麥克風輸入，讓分離服務回傳 422。</dd>
             <dt>Act</dt><dd>錄至 0:02 後停止，檢查送往本機 /api/separate 的資料及串流狀態。</dd>
-            <dt>Assert</dt><dd>送出超過 176,400 位元組且含非零取樣的 PCM，關閉錄音軌並顯示服務回傳的「兩個聲部」提示。</dd>
+            <dt>Assert</dt><dd>送出超過 176,400 位元組且含非零取樣的 PCM，關閉錄音軌並顯示服務回傳的「無法辨識人聲」提示。</dd>
           </dl>
         </article>
         <article data-test="test_sharing_when_configured_then_publish_is_enabled_after_separation">
@@ -414,15 +422,15 @@
         <article data-test="test_practice_when_exporting_locally_then_never_publishes_without_opt_in">
           <h2>本機匯出與拒絕條件</h2>
           <dl>
-            <dt>Arrange</dt><dd>從三組不同的真人二部和聲各取 1 秒。未設定分享空間，監看上傳函式。</dd>
+            <dt>Arrange</dt><dd>從兩組或三組不同的真人二部和聲各取 1 秒。未設定分享空間，監看上傳函式。</dd>
             <dt>Act</dt><dd>請求匯出本機頁面，另試未設定就發布、來源不符、音訊過大。</dd>
             <dt>Assert</dt><dd>本機回傳可讀的練習頁，三種無效請求依序為 403、403、413。未呼叫發布函式。</dd>
           </dl>
         </article>
-        <article data-test="test_practice_when_publishing_then_returns_only_link_to_packaged_page">
+        <article data-test="test_practice_when_publishing_then_returns_only_link_to_packaged_page" data-count="2">
           <h2>確認發布後取得連結</h2>
           <dl>
-            <dt>Arrange</dt><dd>從三組不同的真人二部和聲各取 1 秒，模擬儲存空間及上傳結果。</dd>
+            <dt>Arrange</dt><dd>從兩組或三組不同的真人二部和聲各取 1 秒，模擬儲存空間及上傳結果。</dd>
             <dt>Act</dt><dd>從允許來源明確請求分享。</dd>
             <dt>Assert</dt><dd>只回傳測試網址。上傳函式僅呼叫一次，內容為含音訊的靜態播放器，沒有本機引擎標記。</dd>
           </dl>
@@ -439,6 +447,22 @@
         </article>
       </section>
       <section class="scope" data-name="模型分離與重組" data-file="tests/test_separation.py">
+        <article data-test="test_separate_when_no_vocals_are_detected_then_rejects_empty_estimates">
+          <h2>沒有有效人聲</h2>
+          <dl>
+            <dt>Arrange</dt><dd>用真人二部和聲模擬空白人聲估計。</dd>
+            <dt>Act</dt><dd>分別用一般與清唱模式處理。</dd>
+            <dt>Assert</dt><dd>提示無法辨識人聲。</dd>
+          </dl>
+        </article>
+        <article data-test="test_separate_when_harmony_is_unclear_then_preserves_full_vocal_stem" data-count="2">
+          <h2>保留整條人聲</h2>
+          <dl>
+            <dt>Arrange</dt><dd>用真人和聲模擬只辨識出零或一部。</dd>
+            <dt>Act</dt><dd>用一般模式分離。</dd>
+            <dt>Assert</dt><dd>保留完整人聲，與殘音加總還原原曲。</dd>
+          </dl>
+        </article>
         <article data-test="test_separate_when_mixed_duet_then_muting_is_selective_and_sum_restores_song">
           <h2>預設模式處理二部真人和聲</h2>
           <dl>
@@ -452,7 +476,7 @@
           <dl>
             <dt>Arrange</dt><dd>輸入 M1 與 M3 的真人二部和聲，模擬模型只回傳一個有效聲部。</dd>
             <dt>Act</dt><dd>用清唱模式分離。</dd>
-            <dt>Assert</dt><dd>拒絕輸出並提示需要兩個聲部。</dd>
+            <dt>Assert</dt><dd>輸出一條人聲與其餘聲音，沒有額外和聲。</dd>
           </dl>
         </article>
         <article data-test="test_separate_when_short_final_segment_then_keeps_original_duration">
@@ -603,12 +627,12 @@
             <dt>Assert</dt><dd>恢復兩條聲部的順序，靜音軌維持原順序。</dd>
           </dl>
         </article>
-        <article data-test="test_separate_when_second_voice_is_residue_then_rejects_mix">
+        <article data-test="test_separate_when_second_voice_is_residue_then_keeps_one_voice">
           <h2>排除微弱殘音</h2>
           <dl>
             <dt>Arrange</dt><dd>輸入 M1 和 M3 混音，模擬模型回報兩條有效人聲，第二條振幅只有第一條的 0.1%。</dd>
             <dt>Act</dt><dd>用清唱模式判斷聲部數。</dd>
-            <dt>Assert</dt><dd>不把微弱殘音當作和聲，提示需要兩個聲部。</dd>
+            <dt>Assert</dt><dd>排除微弱殘音後保留一條人聲與其餘聲音。</dd>
           </dl>
         </article>
         <article data-test="test_separate_when_silent_then_rejects_before_inference">
@@ -639,6 +663,14 @@
         </article>
       </section>
       <section class="scope" data-name="混音規則" data-file="tests/mix.spec.ts">
+        <article data-test="test_mixGains_when_scaling_vocals_then_preserves_balance_and_residual">
+          <h2>整體人聲音量</h2>
+          <dl>
+            <dt>Arrange</dt><dd>設定不同的聲部音量。</dd>
+            <dt>Act</dt><dd>調整已分出的人聲。</dd>
+            <dt>Assert</dt><dd>各部等比例變化，殘音不變。</dd>
+          </dl>
+        </article>
         <article data-test="test_mixGains_when_part_is_muted_then_other_gains_are_unchanged">
           <h2>靜音保留原值</h2>
           <dl>

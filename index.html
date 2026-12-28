@@ -88,7 +88,7 @@
         <span id="hint" role="status"></span>
       </div>
     </section>
-    <p id="estimate" hidden>依整首歌的音高排列。分離可能串音或認錯聲部，最後一軌保留未分出的聲音。</p>
+    <p id="estimate" hidden>人聲軌數不一定等於演唱人數。各軌可能串音，最後一軌也可能留有人聲。</p>
     <div id="sharing" hidden>
       <button id="reselectClip" hidden>重新選取片段</button>
       <button id="export" data-icon="download">匯出練習網頁</button>
@@ -99,6 +99,11 @@
     <div class="mixHead">
       <h2>聲部混音</h2>
       <button id="reset" data-icon="reset">重設混音</button>
+    </div>
+    <div id="vocalGroup" class="level" hidden>
+      <label for="vocalLevel">已分出的人聲</label>
+      <input id="vocalLevel" type="range" min="0" max="100" value="100">
+      <span id="vocalPercent">100%</span>
     </div>
     <section id="mixer" aria-label="聲部混音"></section>
     <template id="strip">
@@ -169,10 +174,10 @@
       <label class="choice" id="voiceMode" hidden><input type="checkbox" id="acappella">清唱，沒有樂器伴奏</label>
       <button id="clipSubmit" disabled>分離聲部</button>
       <div id="live" hidden>
-        <p id="intro">選一首完整歌曲，或直接錄下自己的合唱。這台電腦會自動分離人聲。只有確認建立分享連結時，才會上傳練習網頁。</p>
+        <p id="intro">選一首完整歌曲，或直接錄下自己的歌聲。這台電腦會自動分離人聲。只有確認建立分享連結時，才會上傳練習網頁。</p>
         <p id="micNote" hidden></p>
         <div class="recordControls">
-          <button id="record" data-icon="mic"><span>錄下合唱</span></button>
+          <button id="record" data-icon="mic"><span>錄下歌聲</span></button>
           <button id="discard" hidden>放棄</button>
         </div>
         <p id="recordState" role="status"></p>
@@ -193,7 +198,7 @@
         </fieldset>
       </details>
       </div>
-      <p id="experimental" hidden>自動分離為非商用實驗功能。適合人聲清楚的小組重唱，齊唱或多人疊唱可能分不開。請使用有權處理的錄音。</p>
+      <p id="experimental" hidden>自動分離為非商用實驗功能。支援獨唱與合唱，最多分出五條人聲軌。齊唱或多人疊唱可能分不開。請使用有權處理的錄音。</p>
     </div>
     <p id="progress" role="status"></p>
     <p id="problem" role="alert"></p>

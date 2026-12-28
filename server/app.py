@@ -77,7 +77,7 @@ async def practice(request: Request, count: int, title: str, acappella: bool, pu
     if publish and not (BUCKET and REGION):
         raise HTTPException(403, '尚未設定分享空間。')
     size = request.headers.get('content-length', '')
-    if (not 3 <= count <= 6 or not size.isdecimal() or not 0 < int(size) <= MAX_SAMPLES * 4
+    if (not 2 <= count <= 6 or not size.isdecimal() or not 0 < int(size) <= MAX_SAMPLES * 4
             or int(size) % (count * 4)):
         raise HTTPException(413, '聲部資料不完整或過長。')
     samples = np.frombuffer(await request.body(), dtype='<f4').reshape(count, -1)

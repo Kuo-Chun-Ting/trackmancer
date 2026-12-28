@@ -19,7 +19,7 @@ LINK_SECONDS = 7 * 24 * 60 * 60
 
 def build_practice(title: str, samples: Audio, acappella: bool) -> bytes:
     count, length = samples.shape
-    if (not 3 <= count <= 6 or not OUTPUT_RATE <= length <= 600 * OUTPUT_RATE
+    if (not 2 <= count <= 6 or not OUTPUT_RATE <= length <= 600 * OUTPUT_RATE
             or samples.size > MAX_SAMPLES or not np.isfinite(samples).all()):
         raise ValueError('聲部資料不完整或過長。')
     scale = max(1.0, float(np.max(abs(samples))))

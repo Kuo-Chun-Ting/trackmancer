@@ -164,7 +164,7 @@ function setupOptions(): void {
   get('#offline').hidden = hasEngine
   get('#goLocal').hidden = !file
   if (hasEngine) {
-    get('#welcomeText').textContent = '在上方貼上 YouTube 連結，按 Enter 選整首或一段。也可以匯入一首有和聲的歌，分離後就能分別調整人聲和伴奏。'
+    get('#welcomeText').textContent = '在上方貼上 YouTube 連結，按 Enter 選整首或一段。也可以匯入獨唱或合唱歌曲，分別調整人聲和伴奏。'
     get('#formats').textContent = '完整歌曲建議用 WAV 或 MP3。也能選 2 至 8 個分軌音檔或一份多軌 MIDI。'
   }
 }

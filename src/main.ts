@@ -26,7 +26,7 @@ function load(song: Song): void {
   showSharing(song)
   loadWave(song)
   const names = song.tracks.map(track => track.name)
-  const gains = createMixer(names, song.kind === 'demo' || song.kind === 'score', values => player.mix(values))
+  const gains = createMixer(names, song.kind, values => player.mix(values))
   player.load(song, gains)
   get('#title').textContent = song.title
   get('#title').title = song.title
