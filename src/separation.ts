@@ -1,13 +1,22 @@
+import { MAX_BYTES } from './importer'
+import { ANALYSIS_RATE as analysisRate, toPCM } from './clip/pcm'
+import type { ClipRange } from './clip/selection'
 import { RATE, type Song } from './song'
 
 export const hasEngine = !!document.querySelector('meta[name="fadermancer-engine"][content="local"]')
-const analysisRate = 44_100
 
 export async function separateSong(file: File, acappella: boolean, signal: AbortSignal): Promise<Song> {
   if (!hasEngine) {
     throw new Error('單曲自動分離需使用本機版。離線版可直接選曲、載入 2 至 8 個聲部音檔或一份 MIDI。')
   }
-  const pcm = await toPCM(file)
+  const audio = await decodeRecording(file)
+  return separateBuffer(audio, file.name.replace(/\.[^.]+$/, ''), acappella, signal)
+}
+
+export async function separateBuffer(audio: AudioBuffer, title: string, acappella: boolean,
+  signal: AbortSignal, range?: ClipRange): Promise<Song> {
+  signal.throwIfAborted()
+  const pcm = toPCM(audio, range)
   const res = await fetch('/api/separate?acappella=' + acappella, {
     method: 'POST', headers: { 'Content-Type': 'application/octet-stream' },
     body: pcm, signal
@@ -27,7 +36,7 @@ export async function separateSong(file: File, acappella: boolean, signal: Abort
     return { left, right: left.slice(), name: partName(i, count, acappella) }
   })
   const recording = { pcm: new Blob([samples], { type: 'application/octet-stream' }), acappella }
-  return { title: file.name.replace(/\.[^.]+$/, ''), kind: 'separated', tracks, recording }
+  return { title, kind: 'separated', tracks, recording }
 }
 
 export function partName(i: number, count: number, acappella: boolean): string {
@@ -36,20 +45,14 @@ export function partName(i: number, count: number, acappella: boolean): string {
   return '人聲 ' + (i + 1) + ' · ' + label
 }
 
-async function toPCM(file: File): Promise<Int16Array<ArrayBuffer>> {
+export async function decodeRecording(file: File): Promise<AudioBuffer> {
+  if (file.size > MAX_BYTES) throw new Error('檔案超過 120 MiB，請選擇較小的錄音。')
   const ctx = new OfflineAudioContext(2, 1, analysisRate)
   const audio = await ctx.decodeAudioData(await file.arrayBuffer()).catch(() => {
-    throw new Error('瀏覽器無法解碼這段錄音。請試用 WAV 或 MP3。')
+    throw new Error('瀏覽器無法讀取這個檔案的聲音。影片請試用 MP4，也可改用 WAV 或 MP3。')
   })
-  if (audio.duration < 1 || audio.duration > 600 || audio.numberOfChannels > 2) {
-    throw new Error('請使用 1 秒到 10 分鐘的單聲道或立體聲錄音。')
+  if (audio.duration < 1 || audio.numberOfChannels > 2) {
+    throw new Error('請使用至少 1 秒的單聲道或立體聲錄音。')
   }
-  const out = new Int16Array(audio.length * 2)
-  for (let ch = 0; ch < 2; ch++) {
-    const channel = audio.getChannelData(ch % audio.numberOfChannels)
-    for (let i = 0; i < channel.length; i++) {
-      out[2 * i + ch] = Math.round(Math.max(-1, Math.min(1, channel[i])) * 32767)
-    }
-  }
-  return out
+  return audio
 }

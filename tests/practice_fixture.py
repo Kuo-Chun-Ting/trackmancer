@@ -4,17 +4,29 @@ from pathlib import Path
 import sys
 
 import numpy as np
+from scipy.signal import resample_poly
 
-from server.practice import build_practice
-from server.separation import OUTPUT_RATE
+from server import practice
+from server.separation import Audio, OUTPUT_RATE
+from tests.voices import MIXER_PAIRS, RATE, stems
+
+VOCAL_MIX = Path(__file__).parent / 'fixtures' / 'voices' / 'mix.wav'
+TEST_PLAYER = Path(__file__).resolve().parents[1] / '.test-dist' / 'index.html'
+
+
+def practice_tracks(count: int, seconds: int) -> Audio:
+    tracks = np.empty((count, seconds * OUTPUT_RATE), dtype='<f4')
+    for index in range(count):
+        pair = stems(MIXER_PAIRS[index], 8 * RATE)
+        mix = resample_poly(pair.sum(axis=0), OUTPUT_RATE, RATE)
+        tracks[index] = np.resize(mix, tracks.shape[1])
+    return tracks
 
 
 def main(path: Path) -> None:
-    time = np.arange(180 * OUTPUT_RATE) / OUTPUT_RATE
-    tracks = np.empty((6, len(time)), dtype=np.float32)
-    for i in range(len(tracks)):
-        tracks[i] = 0.2 * np.sin(2 * np.pi * (300 + 55 * i) * time)
-    page = build_practice('三分鐘</script><b>練習</b>', tracks, acappella=False)
+    practice.PLAYER = TEST_PLAYER
+    tracks = practice_tracks(6, 180)
+    page = practice.build_practice('三分鐘</script><b>練習</b>', tracks, acappella=False)
     path.write_bytes(page)
 
 

@@ -6,7 +6,7 @@ import os
 import numpy as np
 from botocore.exceptions import BotoCoreError, ClientError
 from fastapi import FastAPI, HTTPException, Request
-from fastapi.responses import FileResponse, HTMLResponse, Response
+from fastapi.responses import FileResponse, HTMLResponse, RedirectResponse, Response
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from .separation import separate
@@ -14,7 +14,7 @@ from .practice import MAX_SAMPLES, PLAYER, build_practice, publish_practice
 
 ROOT = Path(__file__).resolve().parents[1]
 LIBRARY = Path(os.getenv("FADER_LIBRARY", ROOT / "library"))
-AUDIO_TYPES = {".wav", ".mp3", ".flac", ".ogg", ".m4a", ".aac", ".webm"}
+AUDIO_TYPES = {".wav", ".mp3", ".flac", ".ogg", ".m4a", ".aac", ".webm", ".mp4", ".mov"}
 MAX_PCM = 44100 * 2 * 2 * 600
 app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
 app.add_middleware(TrustedHostMiddleware, allowed_hosts=["127.0.0.1", "localhost"])
@@ -32,7 +32,10 @@ def recordings() -> dict[str, Path]:
 
 
 @app.get("/")
-def home() -> HTMLResponse:
+def home(request: Request) -> Response:
+    # Keep a single, named browser origin for the embedded player and saved recordings.
+    if request.url.hostname == '127.0.0.1':
+        return RedirectResponse(str(request.url.replace(hostname='localhost')), status_code=307)
     html = PLAYER.read_text()
     marker = '<meta name="fadermancer-engine" content="local">'
     if BUCKET and REGION:

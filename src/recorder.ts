@@ -1,43 +1,46 @@
+import processor from './clip/processor.js?raw'
+import { ANALYSIS_RATE } from './clip/pcm'
 import { clock, get } from './ui'
 
 type RecorderOptions = {
-  beforeStart: () => void
-  submit: (file: File) => Promise<void>
+  beforeStart: () => number
+  submit: (audio: AudioBuffer) => Promise<void>
   failed: (message: string) => void
 }
 
+type Batch = { frame: number; channels: Float32Array[] }
 type Recording = {
   stream?: MediaStream
-  recorder?: MediaRecorder
-  tick?: number
-  limit?: number
+  context?: AudioContext
+  node?: AudioWorkletNode
+  timeout?: number
+  seconds: number
+  frames: number
+  batches: Batch[]
 }
 
-export function initRecorder({ beforeStart, submit, failed }: RecorderOptions): {
-  cancel: () => void
-  active: () => boolean
-} {
+export function initRecorder({ beforeStart, submit, failed }: RecorderOptions): void {
   const button = get<HTMLButtonElement>('#record')
   const label = button.querySelector('span') ?? button
   const startLabel = label.textContent
   const status = get('#recordState')
   const discard = get('#discard')
-  const controls = document.querySelectorAll<HTMLButtonElement | HTMLInputElement>('#picker, #demo, #acappella')
+  const controls = document.querySelectorAll<HTMLButtonElement | HTMLInputElement | HTMLFieldSetElement>(
+    '#picker, #shortcuts, #acappella, #clip, #trimLocal, #youtubeStart')
   let current: Recording | null = null
 
   button.onclick = () => current ? finish(current) : void start()
   discard.onclick = cancel
-  button.closest('dialog')?.addEventListener('close', cancel)
+  const dialog = button.closest('dialog')
+  dialog?.addEventListener('close', () => { if (!dialog.open) cancel() })
   window.addEventListener('pagehide', cancel)
-  return { cancel, active: () => current !== null }
 
   async function start(): Promise<void> {
-    if (!navigator.mediaDevices?.getUserMedia || !window.MediaRecorder) {
-      failed('無法在此頁錄音，請以新版瀏覽器開啟 HTTPS 網站或本機練習室。')
+    if (!navigator.mediaDevices?.getUserMedia || !window.AudioWorkletNode) {
+      failed('無法在此頁錄音，請以新版瀏覽器開啟本機練習室。')
       return
     }
-    beforeStart()
-    const session: Recording = {}
+    const session: Recording = { seconds: beforeStart(), frames: 0, batches: [] }
     current = session
     controls.forEach(control => control.disabled = true)
     discard.hidden = false
@@ -49,7 +52,7 @@ export function initRecorder({ beforeStart, submit, failed }: RecorderOptions): 
       })
       if (current !== session) return release(stream)
       session.stream = stream
-      record(session, stream)
+      await record(session, stream)
     } catch (error) {
       if (current !== session) return
       cancel()
@@ -59,68 +62,75 @@ export function initRecorder({ beforeStart, submit, failed }: RecorderOptions): 
     }
   }
 
-  function record(session: Recording, stream: MediaStream): void {
-    const recorder = new MediaRecorder(stream)
-    const chunks: Blob[] = []
-    session.recorder = recorder
-    recorder.ondataavailable = event => { if (event.data.size) chunks.push(event.data) }
-    function interrupted(): void {
+  async function record(session: Recording, stream: MediaStream): Promise<void> {
+    const interrupted = (): void => {
       if (current !== session) return
       cancel()
       failed('錄音中斷，請檢查麥克風後重新錄音。')
     }
-    recorder.onerror = interrupted
     stream.getAudioTracks().forEach(track => track.onended = interrupted)
-    recorder.onstop = async () => {
-      if (current !== session) return
-      cancel()
-      if (!chunks.length) return failed('沒有錄到聲音，請再試一次。')
-      const type = chunks[0].type || recorder.mimeType
-      const extension = type.includes('mp4') ? 'm4a' : type.includes('ogg') ? 'ogg' : 'webm'
-      try {
-        await submit(new File(chunks, '合唱練習.' + extension, { type }))
-      } catch (error) {
-        failed(error instanceof Error ? error.message : '無法分離錄音，請重新錄製。')
-      }
+    session.timeout = window.setTimeout(interrupted, (session.seconds + 10) * 1000)
+    const context = new AudioContext({ sampleRate: ANALYSIS_RATE })
+    session.context = context
+    const url = URL.createObjectURL(new Blob([processor], { type: 'text/javascript' }))
+    try {
+      await Promise.all([context.resume(), context.audioWorklet.addModule(url)])
+    } finally {
+      URL.revokeObjectURL(url)
     }
-    recorder.start()
+    if (current !== session) return
+    const node = new AudioWorkletNode(context, 'clip-processor', { channelCountMode: 'explicit', channelCount: 2 })
+    session.node = node
+    node.onprocessorerror = interrupted
+    node.port.onmessage = ({ data }: MessageEvent<Batch>): void => {
+      if (current !== session) return
+      if (!data.channels || !continuous(session, data)) return interrupted()
+      session.batches.push(data)
+      session.frames += data.channels[0].length
+      status.textContent = '錄音中 ' + clock(session.frames / ANALYSIS_RATE) + ' / ' + clock(session.seconds)
+      if (session.frames >= Math.round(session.seconds * ANALYSIS_RATE)) finish(session)
+    }
+    context.createMediaStreamSource(stream).connect(node).connect(context.destination)
     label.textContent = '停止並分離'
     button.disabled = false
-    startTimer(session)
-  }
-
-  function startTimer(session: Recording): void {
-    const started = performance.now()
-    function updateTime(): void {
-      status.textContent = '錄音中 ' + clock((performance.now() - started) / 1000) + ' / 5:00'
-    }
-    updateTime()
-    session.tick = window.setInterval(updateTime, 500)
-    session.limit = window.setTimeout(() => finish(session), 300_000)
   }
 
   function finish(session: Recording): void {
-    if (session.recorder?.state !== 'recording') return
-    button.disabled = true
-    session.recorder.stop()
-    if (session.stream) release(session.stream)
-    session.stream = undefined
+    cancel()
+    if (session.frames < ANALYSIS_RATE) return failed('錄音需滿 1 秒，請再試一次。')
+    void submit(assemble(session)).catch(error => failed(error instanceof Error ? error.message : '無法分離錄音。'))
   }
 
   function cancel(): void {
     if (!current) return
     const session = current
     current = null
-    window.clearInterval(session.tick)
-    window.clearTimeout(session.limit)
-    if (session.recorder?.state === 'recording') session.recorder.stop()
+    window.clearTimeout(session.timeout)
+    session.node?.port.close()
+    session.node?.disconnect()
     if (session.stream) release(session.stream)
+    void session.context?.close()
     label.textContent = startLabel
     button.disabled = false
     controls.forEach(control => control.disabled = false)
     discard.hidden = true
     status.textContent = ''
   }
+}
+
+function continuous(session: Recording, batch: Batch): boolean {
+  return !session.frames || batch.frame === session.batches[0].frame + session.frames
+}
+
+function assemble(session: Recording): AudioBuffer {
+  const length = Math.min(session.frames, Math.round(session.seconds * ANALYSIS_RATE))
+  const audio = new AudioBuffer({ length, numberOfChannels: 2, sampleRate: ANALYSIS_RATE })
+  let offset = 0
+  for (const { channels } of session.batches) {
+    channels.forEach((channel, i) => audio.getChannelData(i).set(channel.subarray(0, length - offset), offset))
+    offset += channels[0].length
+  }
+  return audio
 }
 
 function release(stream: MediaStream): void {

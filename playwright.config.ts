@@ -4,7 +4,7 @@ export default defineConfig({
   testDir: 'tests',
   workers: 2,
   projects: [
-    { name: 'unit', testMatch: /(?:mix|importer|catalog)\.spec\.ts/ },
+    { name: 'unit', testMatch: /(?:mix|importer|catalog|capture|clip)\.spec\.ts/ },
     { name: 'audio', testMatch: /audio\.spec\.ts/ },
     { name: 'desktop', testMatch: /app\.spec\.ts/, use: { browserName: 'chromium' } },
     ...(['webkit', 'chromium'] as const).map(browserName => ({

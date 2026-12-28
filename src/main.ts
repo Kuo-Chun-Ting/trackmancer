@@ -1,5 +1,4 @@
 import './style.css'
-import { demoSong } from './importer'
 import { initLibrary } from './library'
 import { createMixer } from './mixer'
 import { Player } from './player'
@@ -19,10 +18,11 @@ initIcons(document)
 initTimeline(player)
 initDialogs()
 initPlayback()
-load(demoSong())
 initLibrary(load, () => player.pause())
 
 function load(song: Song): void {
+  get('#welcome').hidden = true
+  get('#workbench').hidden = false
   showSharing(song)
   loadWave(song)
   const names = song.tracks.map(track => track.name)
@@ -30,7 +30,7 @@ function load(song: Song): void {
   player.load(song, gains)
   get('#title').textContent = song.title
   get('#title').title = song.title
-  get('#kind').textContent = { demo: '示範曲', midi: 'MIDI', audio: '分軌錄音', score: '四部導唱', separated: 'AI 分離 · 實驗性' }[song.kind]
+  get('#kind').textContent = { demo: '合成導唱', midi: 'MIDI', audio: '分軌錄音', score: '合成導唱', separated: 'AI 分離 · 實驗性' }[song.kind]
   speed.value = '1'
   get('#speedText').textContent = '1×'
   resetTimeline(player)
@@ -55,7 +55,7 @@ function initPlayback(): void {
     get('#speedText').textContent = speed.value + '×'
   }
   document.addEventListener('keydown', event => {
-    if (event.code !== 'Space' || event.repeat || document.querySelector('dialog[open]')) return
+    if (!player.duration || event.code !== 'Space' || event.repeat || document.querySelector('dialog[open]')) return
     if ((event.target as HTMLElement).closest('button, select, summary, input[type=search]')) return
     event.preventDefault()
     toggle()

@@ -1,9 +1,10 @@
 import { expect, test, type Page } from '@playwright/test'
-import midi from '@tonejs/midi'
 import { pathToFileURL } from 'node:url'
+import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
+import { vocalFile, vocalTracks } from './vocalFile'
 
-const html = resolve('dist/index.html')
+const html = resolve('.test-dist/index.html')
 const errors = new WeakMap<Page, string[]>()
 
 test.beforeEach(async ({ page, isMobile }) => {
@@ -19,18 +20,26 @@ test.beforeEach(async ({ page, isMobile }) => {
     await route.abort()
   })
   await page.goto(isMobile ? app : pathToFileURL(html).href)
-  await expect(page.locator('h1')).toHaveText('晨光暖聲練習')
+  await expect(page.locator('#welcome')).toBeVisible()
+  await expect(page.locator('#title')).toBeEmpty()
 })
 
 test.afterEach(async ({ page }) => {
   expect(errors.get(page)).toEqual([])
 })
 
+async function loadVocals(page: Page): Promise<void> {
+  await page.locator('#import').click()
+  await page.locator('#files').setInputFiles(vocalTracks())
+  await expect(page.locator('#library')).toBeHidden()
+  await expect(page.locator('#mixer input')).toHaveCount(4)
+}
+
 test('test_mixer_when_playing_then_multiple_faders_solo_and_mute_are_independent', async ({ page, isMobile }) => {
+  await loadVocals(page)
   const faders = page.locator('#mixer input')
-  const mute = page.getByRole('button', { name: '女高音靜音' })
-  const solo = page.getByRole('button', { name: '女低音獨聽' })
-  await expect(faders).toHaveCount(4)
+  const mute = page.getByRole('button', { name: '和聲 1靜音' })
+  const solo = page.getByRole('button', { name: '和聲 2獨聽' })
   if (isMobile) await page.locator('#play').tap()
   else await page.keyboard.press('Space')
   await expect.poll(() => time(page)).toBeGreaterThan(0.12)
@@ -57,6 +66,7 @@ test('test_mixer_when_playing_then_multiple_faders_solo_and_mute_are_independent
 })
 
 test('test_timeline_when_loop_is_set_then_repeats_and_can_exit_to_replay', async ({ page }) => {
+  await loadVocals(page)
   const seek = page.locator('#position')
   await page.locator('#forward').click()
   await expect(seek).toHaveValue('5')
@@ -76,7 +86,7 @@ test('test_timeline_when_loop_is_set_then_repeats_and_can_exit_to_replay', async
   await page.locator('#back').click()
   expect(await time(page)).toBeLessThan(3)
   await page.locator('#play').click()
-  await seek.fill('35.85')
+  await seek.fill('7.85')
   await page.locator('#play').click()
   await expect(page.locator('#play')).toHaveAttribute('aria-label', '播放')
   await expect(seek).toHaveValue('0')
@@ -85,47 +95,45 @@ test('test_timeline_when_loop_is_set_then_repeats_and_can_exit_to_replay', async
 })
 
 test('test_import_when_audio_is_invalid_then_preserves_mix_and_accepts_aligned_files', async ({ page }) => {
+  await loadVocals(page)
   await attachMeter(page)
   await page.locator('#mixer input').first().fill('13')
   await page.locator('#import').click()
-  const first = wav('女高音與中文長檔名'.repeat(5) + '.wav', 1, 400)
-  const second = wav('女低音.wav', 2, 220)
+  const first = vocalFile('和聲與中文長檔名'.repeat(5) + '.wav', 2)
+  const second = vocalFile('重唱.wav', 6)
   const input = page.locator('#files')
   await input.setInputFiles(first)
   await expect(page.locator('#problem')).toContainText('2 至 8')
-  await input.setInputFiles([first, { ...second, buffer: Buffer.from('corrupt') }])
+  await input.setInputFiles([first, { ...second, buffer: second.buffer.subarray(0, 12) }])
   await expect(page.locator('#problem')).toContainText('無法解碼')
   await expect(page.locator('#mixer input').first()).toHaveValue('13')
   await input.setInputFiles([first, second])
   await expect(page.locator('#library')).not.toBeVisible()
-  await expect(page.locator('#mixer h3')).toHaveText([first.name.slice(0,-4), '女低音'])
-  await expect(page.locator('#duration')).toHaveText('0:02')
+  await expect(page.locator('#mixer h3')).toHaveText([first.name.slice(0,-4), '重唱'])
+  await expect(page.locator('#duration')).toHaveText('0:06')
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
   await page.locator('#play').click()
-  await waitForPosition(page, 1.22, 1.95)
-  await expect.poll(() => readPeak(page), { intervals: [20], timeout: 500 }).toBeGreaterThan(0.05)
+  await waitForPosition(page, 2.22, 4)
+  await expect.poll(() => readPeak(page), { intervals: [20], timeout: 1500 }).toBeGreaterThan(0.02)
 })
 
 test('test_output_when_all_faders_are_zero_then_silence_is_reversible', async ({ page }) => {
   await attachMeter(page)
   await page.locator('#import').click()
-  await page.locator('#files').setInputFiles([wav('一.wav', 10, 400), wav('二.wav', 10, 220)])
+  await page.locator('#files').setInputFiles(vocalTracks(2))
   await expect(page.locator('#mixer input')).toHaveCount(2)
   await page.locator('#play').click()
-  await expect.poll(() => readPeak(page)).toBeGreaterThan(0.2)
+  await expect.poll(() => readPeak(page)).toBeGreaterThan(0.02)
   for (const slider of await page.locator('#mixer input').all()) await slider.fill('0')
   await expect.poll(() => readPeak(page)).toBeLessThanOrEqual(0.0001)
   const previous = await time(page)
   await page.locator('#mixer input').last().fill('100')
-  await expect.poll(() => readPeak(page)).toBeGreaterThan(0.1)
+  await expect.poll(() => readPeak(page)).toBeGreaterThan(0.02)
   expect(await time(page)).toBeGreaterThan(previous)
 })
 
-test('test_import_when_changing_songs_then_midi_and_demo_start_with_fresh_controls', async ({ page }) => {
-  const score = new midi.Midi()
-  for (const pitch of [60, 64, 67]) {
-    score.addTrack().addNote({ midi: pitch, time: 0, duration: 3, velocity: 0.7 })
-  }
+test('test_import_when_changing_songs_then_vocal_recordings_start_with_fresh_controls', async ({ page }) => {
+  await loadVocals(page)
   await page.locator('#speed').selectOption('0.5')
   await page.locator('#loop').click()
   await page.locator('#markA').click()
@@ -136,22 +144,21 @@ test('test_import_when_changing_songs_then_midi_and_demo_start_with_fresh_contro
   await page.locator('#import').click()
   const next = page.waitForEvent('filechooser')
   await page.locator('#picker').click()
-  await (await next).setFiles({ name: '三聲部.mid', mimeType: 'audio/midi', buffer: Buffer.from(score.toArray()) })
-  await expect(page.locator('h1')).toHaveText('三聲部')
+  await (await next).setFiles(vocalTracks(3))
+  await expect(page.locator('#kind')).toHaveText('分軌錄音')
   await expect(page.locator('#mixer input')).toHaveCount(3)
   await expect(page.locator('#speed')).toHaveValue('1')
   await expect(page.locator('#loop')).toHaveAttribute('aria-pressed','false')
   await expect(page.locator('#position')).toHaveValue('0')
   await page.locator('#play').click()
   await expect.poll(() => time(page)).toBeGreaterThan(0.1)
-  await page.locator('#import').click()
-  await page.locator('#demo').click()
-  await expect(page.locator('#mixer input')).toHaveCount(4)
+  await loadVocals(page)
   await expect(page.locator('#play')).toHaveAttribute('aria-label', '播放')
 })
 
 test('test_play_when_resume_fails_once_then_reuses_loaded_audio', async ({ page }) => {
   // Arrange
+  await loadVocals(page)
   await attachMeter(page)
   await page.evaluate(() => {
     const resume = AudioContext.prototype.resume
@@ -215,41 +222,89 @@ async function readPeak(page: Page): Promise<number> {
   })
 }
 
-function wav(name: string, seconds: number, hz: number): { name: string; mimeType: string; buffer: Buffer } {
-  const rate = 16_000
-  const size = seconds * rate * 2
-  const buffer = Buffer.alloc(size + 44)
-  buffer.write('RIFF')
-  buffer.writeUInt32LE(size + 36, 4)
-  buffer.write('WAVEfmt ', 8)
-  buffer.writeUInt32LE(16, 16)
-  buffer.writeUInt16LE(1, 20)
-  buffer.writeUInt16LE(1, 22)
-  buffer.writeUInt32LE(rate, 24)
-  buffer.writeUInt32LE(rate * 2, 28)
-  buffer.writeUInt16LE(2, 32)
-  buffer.writeUInt16LE(16, 34)
-  buffer.write('data', 36)
-  buffer.writeUInt32LE(size, 40)
-  for (let i = 0; i < size / 2; i++) {
-    buffer.writeInt16LE(Math.round(12000 * Math.sin(2 * Math.PI * hz * i / rate)), 44 + 2 * i)
-  }
-  return { name, mimeType: 'audio/wav', buffer }
-}
-
-test('test_search_when_using_title_or_link_then_four_parts_need_no_files', async ({ page }) => {
+test('test_search_when_using_title_or_link_then_embedded_vocals_need_no_files', async ({ page }) => {
+  // Arrange
+  await page.locator('#search').focus()
+  await expect(page.locator('#matches')).toBeHidden()
   await page.locator('#search').fill('Silent Night')
+  await expect(page.locator('#matches')).toContainText('合成導唱')
+  const url = 'https://fadermancer.test/voices.html'
+  const audio = vocalTracks(4, 4).map(file => file.buffer.toString('base64'))
+  const data = JSON.stringify({ title: '重唱練習', audio, acappella: true, scale: 1 })
+  const embedded = '<script type="application/json" id="practice">' + data + '</script>'
+  const body = readFileSync(html, 'utf8').replace('</head>', embedded + '</head>')
+  await page.route(url, route => route.fulfill({ body, contentType: 'text/html; charset=utf-8' }))
+  await page.goto(url)
+  await expect(page.locator('#title')).toHaveText('重唱練習')
+  await loadVocals(page)
+
+  // Act
+  await page.locator('#search').fill('重唱')
+  await expect(page.locator('#matches')).toContainText('團練歌曲')
   await page.locator('#search').press('Enter')
-  await expect(page.locator('#title')).toHaveText('平安夜')
-  await expect(page.locator('#mixer h3')).toHaveText(['女高音', '女低音', '男高音', '男低音'])
-  await expect(page.locator('#duration')).toHaveText('2:31')
+
+  // Assert
+  await expect(page.locator('#title')).toHaveText('重唱練習')
+  await expect(page.locator('#mixer h3')).toHaveText(['人聲 1 · 高', '人聲 2 · 中', '人聲 3 · 低', '其餘聲音'])
+  await expect(page.locator('#duration')).toHaveText('0:04')
   await page.locator('#mixer input').nth(1).fill('0')
   await expect(page.locator('#mixer output').nth(1)).toHaveText('0%')
-  await expect(page).toHaveURL(/#song=silent$/)
+  await expect(page).toHaveURL(/#song=practice$/)
   await page.reload()
-  await expect(page.locator('#title')).toHaveText('平安夜')
+  await expect(page.locator('#title')).toHaveText('重唱練習')
   await page.locator('#play').click()
   await waitForPosition(page, 0.2, 4)
   await page.locator('#search').fill('https://open.spotify.com/track/example')
   await expect(page.locator('#matches')).toContainText('不會從串流連結擷取音訊')
+})
+
+test('test_clip_when_offline_then_adjusts_range_and_downloads_only_selected_wav', async ({ page, isMobile }) => {
+  // Arrange
+  await page.locator('#search').fill('https://youtu.be/abc123_Z-y0?t=2&end=7&si=private')
+  await page.locator('#search').press('Enter')
+  if (isMobile) {
+    await expect(page.locator('#goLocal')).toBeHidden()
+    await expect(page.locator('#clipStudio')).toBeHidden()
+  } else {
+    await expect(page.locator('#clipStudio')).toBeVisible()
+    await expect(page.locator('#clipStudio')).toHaveAttribute('href', 'http://localhost:8765/#youtube=abc123_Z-y0&start=2&end=7')
+  }
+  await expect(page.locator('#clipStart')).toHaveValue('0:02')
+  await page.locator('#clipFile').setInputFiles(vocalFile('練習.wav', 5))
+  await expect(page.locator('#clipWarning')).toContainText('超出')
+  await expect(page.locator('#clipSubmit')).toBeDisabled()
+
+  // Act
+  await page.locator('#clipEnd').fill('0:01')
+  await expect(page.locator('#clipStudio')).toBeHidden()
+  await expect(page.locator('#clipWarning')).toContainText('1 秒')
+  await page.locator('#clipEnd').fill('0:04')
+  await page.locator('#clipWhole').click()
+  if (!isMobile) await expect(page.locator('#clipStudio')).toHaveAttribute('href', 'http://localhost:8765/#youtube=abc123_Z-y0')
+  await expect(page.locator('#clipTimes')).toBeHidden()
+  await page.locator('#clipPart').click()
+  await page.locator('#clipEarlier').click()
+  await expect(page.locator('#clipStart')).toHaveValue('0:00')
+  await page.locator('#clipLater').click()
+  await expect(page.locator('#clipEnd')).toHaveValue('0:05')
+  await page.locator('#clipFrom').fill('2.5')
+  await page.locator('#listenClip').click()
+  await expect(page.locator('#listenClip')).toHaveText('停止試聽')
+  const download = page.waitForEvent('download')
+  await page.locator('#clipSubmit').click()
+
+  // Assert
+  const bytes = readFileSync(await (await download).path())
+  expect(bytes.toString('ascii', 0, 4)).toBe('RIFF')
+  expect(bytes.readUInt32LE(24)).toBe(44100)
+  expect(bytes.readUInt16LE(22)).toBe(2)
+  expect(bytes.length).toBe(44 + 44100 * 4 * 2.5)
+  await expect(page.locator('#listenClip')).toHaveText('試聽錄音')
+  expect(await page.locator('#library').evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true)
+  await page.locator('#library .close').click()
+  await page.locator('#import').click()
+  await page.locator('#trimLocal').click()
+  await expect(page.locator('#videoTools')).toBeHidden()
+  await expect(page.locator('#clipName')).toBeEmpty()
+  await expect(page.locator('#clipWhole')).toHaveAttribute('aria-pressed', 'true')
 })

@@ -1,10 +1,12 @@
 from unittest.mock import MagicMock, patch
 
-import numpy as np
 from fastapi.testclient import TestClient
 
 from server.app import app
 from server.practice import publish_practice
+from tests.practice_fixture import TEST_PLAYER, practice_tracks
+
+ORIGIN = 'http://localhost:18765'
 
 
 def test_publish_practice_when_given_page_then_limits_access_to_one_object() -> None:
@@ -25,12 +27,13 @@ def test_publish_practice_when_given_page_then_limits_access_to_one_object() -> 
     assert url == 'https://example.test/temporary'
 
 
+@patch('server.practice.PLAYER', TEST_PLAYER)
 def test_practice_when_exporting_locally_then_never_publishes_without_opt_in() -> None:
     # Arrange
-    client = TestClient(app, base_url='http://127.0.0.1')
-    data = np.zeros((3, 24000), dtype='<f4').tobytes()
+    client = TestClient(app, base_url=ORIGIN)
+    data = practice_tracks(3, 1).tobytes()
     url = '/api/practice?title=demo&count=3&acappella=false'
-    headers = {'Origin': 'http://127.0.0.1', 'Content-Type': 'application/octet-stream'}
+    headers = {'Origin': ORIGIN, 'Content-Type': 'application/octet-stream'}
 
     # Act
     with patch('server.app.publish_practice') as mock_publish, patch('server.app.BUCKET', None):
@@ -46,11 +49,12 @@ def test_practice_when_exporting_locally_then_never_publishes_without_opt_in() -
     mock_publish.assert_not_called()
 
 
+@patch('server.practice.PLAYER', TEST_PLAYER)
 def test_practice_when_publishing_then_returns_only_link_to_packaged_page() -> None:
     # Arrange
-    client = TestClient(app, base_url='http://127.0.0.1')
-    headers = {'Origin': 'http://127.0.0.1', 'Content-Type': 'application/octet-stream'}
-    data = np.zeros((3, 24000), dtype='<f4').tobytes()
+    client = TestClient(app, base_url=ORIGIN)
+    headers = {'Origin': ORIGIN, 'Content-Type': 'application/octet-stream'}
+    data = practice_tracks(3, 1).tobytes()
     url = '/api/practice?title=demo&count=3&acappella=false&publish=true'
 
     # Act

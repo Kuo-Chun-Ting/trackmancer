@@ -2,7 +2,7 @@ import { get, clock } from './ui'
 import type { Player } from './player'
 import type { Song } from './song'
 
-const canvas = get<HTMLCanvasElement>('canvas')
+const canvas = get<HTMLCanvasElement>('.wave canvas')
 const position = get<HTMLInputElement>('#position')
 const region = get('#region')
 const loop = get('#loop')
@@ -15,7 +15,7 @@ let end: number | null = null
 let peaks: number[] = []
 
 export function initTimeline(player: Player): void {
-  new ResizeObserver(() => draw(player.time / player.duration)).observe(canvas)
+  new ResizeObserver(() => draw(player.time / player.duration || 0)).observe(canvas)
   position.oninput = () => player.seek(position.valueAsNumber)
   loop.onclick = () => {
     if (!editor.hidden) return clearLoop(player)
@@ -61,19 +61,23 @@ function showMarkers(duration: number): void {
 }
 
 export function loadWave(song: Song): void {
-  const length = song.tracks[0].left.length
+  peaks = wavePeaks(song.tracks)
+}
+
+export function wavePeaks(tracks: Song['tracks']): number[] {
+  const length = tracks[0].left.length
   const bucket = length / 600
-  peaks = Array.from({ length: 600 }, (_, i) => {
+  const values = Array.from({ length: 600 }, (_, i) => {
     let sum = 0
-    for (const { left, right } of song.tracks) {
+    for (const { left, right } of tracks) {
       for (let j = Math.floor(i * bucket); j < Math.floor((i + 1) * bucket); j += 13) {
         sum += left[j] ** 2 + right[j] ** 2
       }
     }
     return Math.sqrt(sum)
   })
-  const max = Math.max(0.0001, ...peaks)
-  peaks = peaks.map(value => value / max)
+  const max = Math.max(0.0001, ...values)
+  return values.map(value => value / max)
 }
 
 export function resetTimeline(player: Player): void {
@@ -94,6 +98,10 @@ export function updateTimeline(player: Player): void {
 }
 
 function draw(progress: number): void {
+  drawWave(canvas, peaks, progress)
+}
+
+export function drawWave(canvas: HTMLCanvasElement, peaks: number[], progress: number): void {
   const ctx = canvas.getContext('2d')!
   const { clientWidth: width, clientHeight: height } = canvas
   const ratio = window.devicePixelRatio

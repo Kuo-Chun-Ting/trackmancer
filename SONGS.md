@@ -11,13 +11,19 @@
 | [KaraFun OEM](https://business.karafun.com/oem) | 商業合作方案提供主唱及背景人聲 | 能否再細分和聲、提供哪些語系與版本、是否准許額外處理，需取得合作方確認。 |
 | [Open Hymnal](https://openhymnal.org/) | 附編曲來源及公版聲明的數位譜 | 可用已核對的歷史版本做分部導唱。這些是合成音色，和原唱錄音有別。 |
 
+## YouTube 連結能省哪些步驟
+
+本機版讓使用者貼上連結後直接看影片、拖曳範圍和試聽。使用者明確授權分享目前分頁和聲音後，瀏覽器才開始錄製。結束即交給本機模型，免去另找檔案和重新匯入。錄製耗時等於選段時長，模型處理另計。匯入現成音檔、已配對曲庫或記住的瀏覽器副本仍可用。
+
+此設計驗證操作流程和本機處理能力。[YouTube 開發者政策 III.I.7](https://developers.google.com/youtube/terms/developer-policies) 對影音拆分和修改設有限制。使用者同意分享分頁、擁有影片著作權及取得平台許可是不同的事。分頁測試以本機真人二部和聲模擬播放，沒有錄製外站內容，也未取得平台核准公開此整合。
+
 ## 開源模型實驗
 
 [Demucs](https://github.com/facebookresearch/demucs) 能把人聲從樂器分出來。接著由 [VESPA](https://github.com/Junst/VESPA) 用 [M0TET](https://github.com/Junst/M0TET) 估計各部音高與音色，再產生最多五條人聲。VESPA 和 M0TET 的程式碼採 MIT，模型分別使用 [VESPA 權重](https://huggingface.co/solbon1212/vespa) 與 [M0TET 權重](https://huggingface.co/solbon1212/m0tet)，限 [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/) 非商業用途。[MedleyVox 原專案](https://github.com/jeonchangbin49/MedleyVox)沒有釋出官方預訓練權重。
 
-以兩個合成母音做探測時，固定音高的訊號經 Demucs 後幾乎被分到伴奏，直接以 VESPA 處理則能分辨。改用帶音高滑動的兩個母音和低頻節拍，兩階段模型能辨識兩條主要人聲。這些是測試訊號，不能代表流行歌曲、同音齊唱、混響或大型合唱團的分離品質。
+[How Long Choir](https://freesound.org/people/f-r-a-g-i-l-e/packs/37942/) 提供八條 CC0 真人演唱分軌。測試只把它們的混音交給模型，保留各軌量測分離效果。預設模式處理 32 秒的 M1、M3 混音時，兩條人聲被拆成三條。關閉最符合 M1 的推桿後，M1 只降低 7.22 dB。不同配法與限制見[驗收紀錄](VERIFICATION.md)。
 
-[MVSEP](https://mvsep.com/algorithms/104) 提供四部合唱分離，但需要把素材交給外部服務。[MelBand RoFormer](https://huggingface.co/KimberleyJSN/melbandroformer) 可用作第一階段。本機已有可執行且通過雙聲部測試的 Demucs，沒有再引入另一套去伴奏模型。兩者都還需要後續處理才能調整同時演唱的不同和聲。
+[MVSEP](https://mvsep.com/algorithms/104) 提供四部合唱分離，但需要把素材交給外部服務。[MelBand RoFormer](https://huggingface.co/KimberleyJSN/melbandroformer) 可用作第一階段。目前沿用本機 Demucs 取出人聲，缺少帶獨立伴奏分軌的真人歌曲，還不能量化去伴奏的效果。兩者都還需要後續處理才能調整同時演唱的不同和聲。
 
 ## 內建樂譜來源
 

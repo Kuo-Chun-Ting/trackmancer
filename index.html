@@ -23,16 +23,31 @@
     </div>
   </header>
   <main class="wrap">
+    <div class="editionBar">
+      <strong id="edition"></strong>
+      <a id="original" href="#song=practice" hidden>回到原練習曲</a>
+      <a id="goLocal" href="http://localhost:8765/" target="_blank" rel="noreferrer" hidden>開啟本機練習室 ↗</a>
+    </div>
+    <p id="fileHelp" hidden>重新整理會讀取這份檔案。若本機版打不開，請雙擊「啟動練習室.command」。</p>
     <section class="discovery" aria-label="選歌">
       <form id="finder" role="search">
         <label data-icon="search">
-          <input id="search" type="search" placeholder="搜尋曲庫或貼上練習連結" aria-label="搜尋曲庫" autocomplete="off">
+          <input id="search" type="search" placeholder="搜尋歌曲或貼上 YouTube 連結" aria-label="搜尋曲庫" autocomplete="off">
         </label>
         <div id="matches" hidden></div>
       </form>
-      <div id="shortcuts"><span>四部導唱</span></div>
+      <button id="startVideo" data-icon="play" hidden>YouTube 選段錄音</button>
     </section>
     <p id="searchStatus" role="status"></p>
+    <section id="welcome" class="player" hidden>
+      <img class="cover" src="/src/cover.svg" alt="">
+      <div>
+        <h2>想練哪一首？</h2>
+        <p id="welcomeText">選擇分軌錄音或 MIDI 來練唱。要從完整歌曲分離人聲，請使用本機版。</p>
+        <button id="startSong" data-icon="upload">匯入檔案</button>
+      </div>
+    </section>
+    <div id="workbench" hidden>
     <section class="player" aria-label="播放器">
       <img class="cover" src="/src/cover.svg" alt="">
       <div class="deck">
@@ -75,6 +90,7 @@
     </section>
     <p id="estimate" hidden>依整首歌的音高排列。分離可能串音或認錯聲部，最後一軌保留未分出的聲音。</p>
     <div id="sharing" hidden>
+      <button id="reselectClip" hidden>重新選取片段</button>
       <button id="export" data-icon="download">匯出練習網頁</button>
       <button id="publish" data-icon="link" hidden>建立分享連結</button>
       <small>網頁包含曲名和所有聲部，請先確認有權分享。</small>
@@ -101,29 +117,83 @@
       </div>
     </template>
     <p class="tip" data-icon="bulb">先獨聽自己的聲部，再將它靜音，跟著其他聲部試唱。</p>
+    </div>
   </main>
   <dialog id="library" aria-labelledby="libTitle">
     <button class="close" aria-label="關閉" data-icon="close"></button>
     <h2 id="libTitle">加入歌曲</h2>
     <div id="options">
+      <div id="youtubeEditor" hidden></div>
+      <fieldset id="clip" hidden>
+        <div id="handoff" hidden>
+          <a id="clipStudio" target="_blank" rel="noreferrer">在本機版開啟影片並選段 ↗</a>
+          <p>若打不開，請先雙擊「啟動練習室.command」，再點一次上方連結。</p>
+        </div>
+        <div id="videoTools">
+          <button id="showVideo" type="button" data-icon="play" aria-controls="clipVideo"><span>預覽 YouTube</span></button>
+          <a id="openVideo" target="_blank" rel="noreferrer">到 YouTube 開啟 ↗</a>
+        </div>
+        <div id="clipVideo"></div>
+        <div class="clipModes" role="group" aria-label="練習範圍">
+          <button id="clipWhole" aria-pressed="true">整首</button>
+          <button id="clipPart" aria-pressed="false">選一段</button>
+        </div>
+        <div id="clipTimes" hidden>
+          <label>起點<input id="clipStart" autocomplete="off" maxlength="12" placeholder="0:00"></label>
+          <label>終點<input id="clipEnd" autocomplete="off" maxlength="12" placeholder="0:30"></label>
+          <span id="clipLength"></span>
+        </div>
+        <p id="clipNote"></p>
+        <div id="clipSource">
+          <button id="clipPicker">選擇錄音或影片</button>
+          <input id="clipFile" type="file" accept="audio/*,video/mp4,video/quicktime,.mp4,.mov,.m4a,.wav,.mp3,.webm,.flac" hidden>
+          <span id="clipName" role="status"></span>
+        </div>
+        <button id="rememberClip" hidden></button>
+        <span id="savedStatus" role="status"></span>
+        <div id="clipAudio" hidden>
+          <div id="clipWave">
+            <canvas aria-hidden="true"></canvas>
+            <div id="clipRegion"></div>
+            <input type="range" min="0" step="0.1" id="clipFrom" aria-label="調整選段起點">
+            <input type="range" min="0" step="0.1" id="clipTo" aria-label="調整選段終點">
+          </div>
+          <div class="clipActions">
+            <button id="listenClip">試聽錄音</button>
+            <button id="clipEarlier" aria-label="整段提前五秒">−5 秒</button>
+            <button id="clipLater" aria-label="整段延後五秒">+5 秒</button>
+          </div>
+        </div>
+        <p id="clipWarning" role="alert"></p>
+      </fieldset>
+      <label class="choice" id="voiceMode" hidden><input type="checkbox" id="acappella">清唱，沒有樂器伴奏</label>
+      <button id="clipSubmit" disabled>分離聲部</button>
       <div id="live" hidden>
-        <p>選一首完整歌曲，或直接錄下自己的合唱。這台電腦會自動分離人聲。只有確認建立分享連結時，才會上傳練習網頁。</p>
+        <p id="intro">選一首完整歌曲，或直接錄下自己的合唱。這台電腦會自動分離人聲。只有確認建立分享連結時，才會上傳練習網頁。</p>
+        <p id="micNote" hidden></p>
         <div class="recordControls">
           <button id="record" data-icon="mic"><span>錄下合唱</span></button>
           <button id="discard" hidden>放棄</button>
         </div>
         <p id="recordState" role="status"></p>
-        <label class="choice"><input type="checkbox" id="acappella">清唱，沒有樂器伴奏</label>
       </div>
+      <div id="regular">
+      <button id="youtubeStart" hidden>YouTube 選段錄音</button>
       <div id="offline">
-        <p>免備檔練習可從首頁選曲。要從一首完整的歌或現場錄音分離聲部，請啟動本機版。</p>
-        <a id="goLocal" href="http://127.0.0.1:8765/" hidden>開啟這台電腦的練習室</a>
+        <p>要從一首完整的歌或現場錄音分離聲部，請啟動本機版。</p>
       </div>
       <button id="picker" data-icon="upload">選擇檔案</button>
-      <input hidden type="file" id="files" accept="audio/*,.mid,.midi,.wav,.mp3,.m4a,.aac,.ogg,.flac,.webm" multiple>
+      <button id="trimLocal">先選段再處理</button>
+      <input hidden type="file" id="files" accept="audio/*,.mp4,.mov,.mid,.midi,.wav,.mp3,.m4a,.aac,.ogg,.flac,.webm" multiple>
       <p id="formats">支援 2 至 8 個起點相同的分軌音檔，或一份含 2 至 8 個聲部的 MIDI。</p>
+      <details id="examples">
+        <summary>合成導唱練習（無真人演唱）</summary>
+        <fieldset id="shortcuts">
+          <button class="plain" id="demo">晨光暖聲練習</button>
+        </fieldset>
+      </details>
+      </div>
       <p id="experimental" hidden>自動分離為非商用實驗功能。適合人聲清楚的小組重唱，齊唱或多人疊唱可能分不開。請使用有權處理的錄音。</p>
-      <button class="plain" id="demo" data-icon="reset">載入示範曲</button>
     </div>
     <p id="progress" role="status"></p>
     <p id="problem" role="alert"></p>
@@ -133,7 +203,7 @@
     <button class="close" aria-label="關閉" data-icon="close"></button>
     <h2 id="guideTitle">使用說明</h2>
     <h3>從曲庫開始</h3>
-    <p>輸入中文或英文歌名，或選擇三首內建的公版四部導唱。它們用歷史樂譜合成，並非原唱。串流連結只用來比對曲庫裡已登錄的版本，不會擷取串流音訊。</p>
+    <p>本機版可在電腦版 Chrome 貼上獲准錄製及處理的 YouTube 連結，按 Enter 開啟影片。選整首或拖曳藍色邊界，點時間軸試聽。按紅鍵後，分享這個練習室分頁並勾選音訊。錄完會自動分離。離線檔可將影片連結帶到本機版，或剪輯自己的錄音。合成導唱收在「加入歌曲」裡，也可以搜尋曲名。</p>
     <h3>先聽，再跟唱</h3>
     <p>按「獨聽」只聽一部，再按一次回到合唱。可分別拖動多個推桿，或按喇叭靜音並保留音量。音量設為 0 時，即使獨聽也沒有聲音。</p>
     <h3>反覆練習一句</h3>
@@ -141,7 +211,7 @@
     <h3>鍵盤操作</h3>
     <p>空白鍵播放或暫停。用 Tab 移到推桿或波形，以方向鍵調整，Home 和 End 可跳到兩端。</p>
     <h3>檔案與裝置</h3>
-    <p>每批上限 120 MiB，每軌最長 10 分鐘。以最長秒數乘上總軌數，分軌和 MIDI 上限為 1,536，自動分離含伴奏上限為 1,800。私人錄音不會自動加入曲庫。重新整理後需再次匯入。</p>
+    <p>每批上限 120 MiB，每軌最長 10 分鐘。以最長秒數乘上總軌數，分軌和 MIDI 上限為 1,536，自動分離含伴奏上限為 1,800。本機版可選擇讓瀏覽器記住對應影片的檔案，下次貼上連結就會載入。若要刪除，貼上同一連結後按「移除此瀏覽器的副本」。</p>
     <details><summary>導唱譜本與分離模型</summary>
       <p>Open Hymnal 公版譜轉錄。奇異恩典為 Excell 1900 年編曲，平安夜取自 1908 年 Concordia Kinderchöre，齊來崇拜取自 1916 年 A Hymnal。</p>
       <p>本機服務使用 Demucs、Junst 的 <a href="https://github.com/Junst/VESPA">VESPA</a> 和 <a href="https://github.com/Junst/M0TET">M0TET</a>。後兩者權重由 solbon1212 提供，依 <a href="https://creativecommons.org/licenses/by-nc/4.0/">CC BY-NC 4.0</a> 使用，限非商業用途。</p>

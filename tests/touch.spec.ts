@@ -1,10 +1,14 @@
 import { expect, test } from '@playwright/test'
 import { pathToFileURL } from 'node:url'
 import { resolve } from 'node:path'
+import { vocalTracks } from './vocalFile'
 
 test('test_mixer_when_two_fingers_slide_then_both_parts_change_during_playback', async ({ page }) => {
   // Arrange
-  await page.goto(pathToFileURL(resolve('dist/index.html')).href)
+  await page.goto(pathToFileURL(resolve('.test-dist/index.html')).href)
+  await page.locator('#import').tap()
+  await page.locator('#files').setInputFiles(vocalTracks())
+  await expect(page.locator('#mixer input')).toHaveCount(4)
   await page.locator('#play').tap()
   await expect(page.locator('#play')).toHaveAttribute('aria-label', '暫停')
   const cdp = await page.context().newCDPSession(page)

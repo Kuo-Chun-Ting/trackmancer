@@ -2,7 +2,7 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 export PATH="/opt/homebrew/bin:/usr/local/bin:$HOME/.local/bin:$PATH"
-url=http://127.0.0.1:8765
+url=http://localhost:8765
 if curl -fsS "$url/" 2>/dev/null | grep '<meta name="fadermancer-engine"' >/dev/null; then
   open "$url/"
   exit 0

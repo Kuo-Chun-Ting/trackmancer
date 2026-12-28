@@ -1,25 +1,22 @@
 import { readFileSync } from 'node:fs'
 import { expect, test } from '@playwright/test'
 import { BungeeStretcher, instantiateBungeeSync, Transport, type StereoSource } from 'bungee-web'
+import { ANALYSIS_RATE } from '../src/clip/pcm'
 import { mixGains } from '../src/mix'
 import { RATE } from '../src/song'
+import { vocalPcm } from './vocalFile'
 
 const wasm = new WebAssembly.Module(readFileSync(new URL(import.meta.resolve('bungee-web/bungee.wasm'))))
-const frequencies = [375, 750, 1125, 1500]
 const muteLimit = 10 ** (-80 / 20)
 
 test('test_mix_when_any_subset_is_zeroed_then_residue_is_below_minus_80_dbfs', () => {
-  // Arrange. Route only the parts about to go silent to the left, isolating
-  // their leakage from any artefacts in the still-audible right channel.
-  const silence = new Float32Array(RATE)
+  // Arrange. Route the muted group to the left so its residue is measurable.
+  const clips = harmonyClips(4)
   let worstPeak = 0
   for (let mask = 1; mask < 16; mask++) {
-    const volumes = frequencies.map((_, i) => (mask & (1 << i)) ? 0 : 100)
-    const sources = frequencies.map((hz, i) => volumes[i] === 0
-      ? { left: tone(hz), right: silence }
-      : { left: silence, right: tone(hz) })
-    const player = startMix(sources)
-    expect(peak(render(player, RATE / 5).left)).toBeGreaterThan(0.05)
+    const volumes = clips.map((_, i) => (mask & (1 << i)) ? 0 : 100)
+    const player = startMix(routeClips(clips, mask))
+    expect(peak(render(player, RATE / 2).left)).toBeGreaterThan(0.05)
 
     // Act
     setLevels(player, volumes)
@@ -32,86 +29,95 @@ test('test_mix_when_any_subset_is_zeroed_then_residue_is_below_minus_80_dbfs', (
     const remaining = peak(right.subarray(RATE / 5))
     if (mask === 15) expect(remaining).toBeLessThanOrEqual(muteLimit)
     else expect(remaining).toBeGreaterThan(0.05)
-    expect(player.position).toBeGreaterThan(RATE * 0.65)
+    expect(player.position).toBeGreaterThan(RATE * 0.95)
   }
   report('worst muted peak (dBFS)', 20 * Math.log10(worstPeak))
 })
 
-test('test_mix_when_levels_change_then_each_frequency_follows_only_its_own_fader', () => {
-  // Arrange
-  const player = startMix(frequencies.map(hz => stereoTone(hz)))
-  const baseline = measureLevels(player)
+test('test_mix_when_levels_change_then_each_recording_follows_only_its_own_fader', () => {
+  // Arrange. Compare identical time spans so changes in vocal intensity cancel.
+  const clips = harmonyClips(4)
+  const volumes = [100, 25, 60, 0]
+  const frames = RATE / 2
+  let worstError = 0
+  for (const [index, volume] of volumes.entries()) {
+    const sources = routeClips(clips, 1 << index)
+    const baseline = render(startMix(sources), 3 * frames).left
+    const player = startMix(sources)
+    render(player, frames)
 
-  // Act
-  setLevels(player, [100, 25, 60, 0])
-  const adjusted = measureLevels(player)
-  setLevels(player, [100, 25, 60, 0], 2)
-  const solo = measureLevels(player)
+    // Act
+    setLevels(player, volumes)
+    const adjusted = render(player, frames).left
+    setLevels(player, volumes, 2)
+    const solo = render(player, frames).left
 
-  // Assert
-  for (const [index, ratio] of [1, 0.25, 0.6, 0].entries()) {
-    expect(baseline[index]).toBeGreaterThan(0.1)
-    expect(adjusted[index] / baseline[index]).toBeCloseTo(ratio, 2)
-    expect(solo[index] / baseline[index]).toBeCloseTo(index === 2 ? ratio : 0, 2)
+    // Assert
+    expect(peak(baseline)).toBeGreaterThan(0.1)
+    const adjustedError = gainError(adjusted, baseline.subarray(frames, 2 * frames), volume / 100)
+    const soloError = gainError(solo, baseline.subarray(2 * frames), index === 2 ? volume / 100 : 0)
+    worstError = Math.max(worstError, adjustedError, soloError)
   }
+  report('worst fader relative RMS error', worstError)
+  expect(worstError).toBeLessThan(0.005)
 })
 
 test('test_mix_when_seeking_50_times_then_parts_stay_within_one_millisecond', () => {
-  // Arrange. Each part has its own 20 ms slot. The shared delay identifies the target.
-  const slot = RATE / 50
-  const block = slot * 6
-  const player = startMix(frequencies.map((_, part) => {
-    const pulse = new Float32Array(50 * block)
-    for (let i = 0; i < 50; i++) pulse[i * block + part * slot + 100 + 5 * i] = 1
-    return { left: pulse, right: pulse }
-  }))
+  // Arrange. Observe each input in isolation while all four play through the mixer.
+  const clips = harmonyClips(4)
+  const players = clips.map((_, part) => startMix(routeClips(clips, 1 << part)))
+  let worstSkew = 0
+  let worstOffset = 0
 
   // Act
-  let worstSkew = 0
   for (let i = 0; i < 50; i++) {
-    const target = (i * 17 + 1) % 50
-    player.seek(target * block)
-    const { left } = render(player, 4 * slot)
-    const arrivals = frequencies.map((_, part) => {
-      const samples = left.subarray(part * slot, (part + 1) * slot)
-      expect(peak(samples)).toBeGreaterThan(0.1)
-      return samples.indexOf(peak(samples))
+    const target = Math.round((0.1 + ((i * 17 + 1) % 50) * 0.03) * RATE)
+    const offsets = players.map((player, part) => {
+      player.seek(target)
+      return bestLag(clips[part], target, render(player, RATE / 4).left)
     })
-    expect(Math.abs(arrivals[0] - (100 + 5 * target))).toBeLessThanOrEqual(RATE / 1000)
-    worstSkew = Math.max(worstSkew, Math.max(...arrivals) - Math.min(...arrivals))
+    worstSkew = Math.max(worstSkew, Math.max(...offsets) - Math.min(...offsets))
+    worstOffset = Math.max(worstOffset, ...offsets.map(Math.abs))
   }
 
   // Assert
   report('worst relative skew (ms)', worstSkew * 1000 / RATE)
+  report('worst absolute seek error (ms)', worstOffset * 1000 / RATE)
   expect(worstSkew).toBeLessThanOrEqual(RATE / 1000)
+  expect(worstOffset).toBeLessThanOrEqual(RATE / 1000)
 })
 
 test('test_mix_when_slowed_then_voice_keeps_pitch_and_timeline_slows', () => {
   // Arrange
-  const player = startMix([stereoTone(440, 2), stereoTone(660, 2)])
-  setLevels(player, [100, 100], 0)
+  const [song] = harmonyClips(1)
+  const player = startMix([{ left: song, right: song }])
 
   // Act
   player.speed = 0.75
   player.seek(0)
-  render(player, RATE / 2)
-  const start = player.position
-  const { left } = render(player, RATE)
+  const { left } = render(player, 8 * RATE)
+  const pitch = comparePitch(song.subarray(0, 6 * RATE), left)
 
   // Assert
-  let cycles = 0
-  for (let i = 1; i < left.length; i++) {
-    if (left[i - 1] <= 0 && left[i] > 0) cycles++
-  }
-  report('pitch at 0.75x (Hz)', cycles)
-  expect(Math.abs(cycles - 440)).toBeLessThanOrEqual(1)
-  expect((player.position - start) / RATE).toBeCloseTo(0.75, 2)
+  report('pitch shift at 0.75x (cents)', pitch.cents)
+  report('pitch similarity', pitch.similarity)
+  expect(pitch.similarity).toBeGreaterThan(0.95)
+  expect(Math.abs(pitch.cents)).toBeLessThanOrEqual(4)
+  expect(player.position / RATE).toBeCloseTo(6, 2)
 })
 
 test('test_mix_when_five_tracks_last_five_minutes_then_all_reach_the_end', () => {
-  // Arrange
-  const tones = [...frequencies, 1875]
-  const player = startMix(tones.map(hz => stereoTone(hz, 300)))
+  // Arrange. Check the final second against the sample-wise sum of all five clips.
+  const length = 300 * RATE
+  const expected = new Float32Array(RATE)
+  const clips = harmonyClips(5)
+  let worstError = 0
+  const player = startMix(clips.map(clip => {
+    const samples = new Float32Array(length)
+    for (let i = 0; i < length; i += clip.length) samples.set(clip.subarray(0, length - i), i)
+    for (let i = 0; i < RATE; i++) expected[i] += samples[length - RATE + i] / clips.length
+    return { left: samples, right: samples }
+  }))
 
   // Act
   for (let second = 0; second < 300; second++) {
@@ -120,18 +126,43 @@ test('test_mix_when_five_tracks_last_five_minutes_then_all_reach_the_end', () =>
       const maximum = peak(channel)
       expect(maximum).toBeGreaterThan(0.1)
       expect(maximum).toBeLessThanOrEqual(1)
-      if (second === 299) {
-        for (const hz of tones) expect(amplitude(channel, hz)).toBeGreaterThan(0.1)
-      }
+      if (second === 299) worstError = Math.max(worstError, gainError(channel, expected, 1))
     }
   }
   render(player, 128)
 
   // Assert
+  report('final mix relative RMS error', worstError)
+  expect(worstError).toBeLessThan(0.005)
   expect(player.ended).toBe(true)
-  expect(player.position).toBe(300 * RATE)
+  expect(player.position).toBe(length)
   expect(player.stats.underruns).toBe(0)
 })
+
+// Each input combines two different sung parts. The first four pairs share no takes.
+function harmonyClips(count: number): Float32Array[] {
+  return Array.from({ length: count }, (_, part) => {
+    const pcm = vocalPcm(8, 0, `pair-${part}`)
+    const mono = (frame: number): number => (pcm[frame * 2] + pcm[frame * 2 + 1]) / 65536
+    const clip = new Float32Array(8 * RATE)
+    for (let i = 0; i < clip.length; i++) {
+      const source = i * ANALYSIS_RATE / RATE
+      const first = Math.floor(source)
+      const fraction = source - first
+      clip[i] = mono(first) * (1 - fraction) + mono(first + 1) * fraction
+    }
+    const maximum = peak(clip)
+    expect(maximum).toBeGreaterThan(0)
+    return clip.map(sample => 0.8 * sample / maximum)
+  })
+}
+
+function routeClips(clips: Float32Array[], leftMask: number): StereoSource[] {
+  const silence = new Float32Array(clips[0].length)
+  return clips.map((clip, i) => leftMask & (1 << i)
+    ? { left: clip, right: silence }
+    : { left: silence, right: clip })
+}
 
 function startMix(sources: StereoSource[]): Transport {
   const stretcher = new BungeeStretcher(instantiateBungeeSync(wasm), { sampleRate: RATE })
@@ -157,39 +188,80 @@ function render(player: Transport, frames: number): StereoSource {
   return { left, right }
 }
 
-function tone(hz: number, seconds = 1): Float32Array {
-  const samples = new Float32Array(RATE * seconds)
-  for (let i = 0; i < RATE; i++) samples[i] = 0.8 * Math.sin(2 * Math.PI * hz * i / RATE)
-  for (let i = 1; i < seconds; i++) samples.copyWithin(i * RATE, 0, RATE)
-  return samples
-}
-
-function stereoTone(hz: number, seconds = 1): StereoSource {
-  const left = tone(hz, seconds)
-  return { left, right: left.slice() }
-}
-
 function peak(samples: Float32Array): number {
   let maximum = 0
   for (const sample of samples) maximum = Math.max(maximum, Math.abs(sample))
   return maximum
 }
 
-function measureLevels(player: Transport): number[] {
-  // 80 ms holds a whole number of cycles for each probe frequency.
-  const samples = render(player, RATE * 0.28).left.subarray(RATE / 5)
-  return frequencies.map(hz => amplitude(samples, hz))
+function gainError(output: Float32Array, baseline: Float32Array, gain: number): number {
+  let power = 0
+  let error = 0
+  for (let i = RATE / 5; i < output.length; i++) {
+    power += baseline[i] ** 2
+    error += (output[i] - gain * baseline[i]) ** 2
+  }
+  expect(power).toBeGreaterThan(0)
+  return Math.sqrt(error / power)
 }
 
-function amplitude(samples: Float32Array, hz: number): number {
-  let x = 0
-  let y = 0
-  for (let i = 0; i < samples.length; i++) {
-    const phase = 2 * Math.PI * hz * i / RATE
-    x += samples[i] * Math.cos(phase)
-    y += samples[i] * Math.sin(phase)
+function bestLag(source: Float32Array, target: number, output: Float32Array): number {
+  const radius = RATE / 500
+  let best = -1
+  let offset = 0
+  for (let lag = -radius; lag <= radius; lag++) {
+    let product = 0
+    let power = 0
+    let outputPower = 0
+    for (let i = 0; i < output.length; i++) {
+      const sample = source[target + i + lag]
+      product += sample * output[i]
+      power += sample * sample
+      outputPower += output[i] * output[i]
+    }
+    const similarity = product / Math.sqrt(power * outputPower)
+    if (similarity > best) {
+      best = similarity
+      offset = lag
+    }
   }
-  return 2 * Math.hypot(x, y) / samples.length
+  expect(best).toBeGreaterThan(0.99)
+  return offset
+}
+
+// Frequency scaling dilates the lag axis of the waveform autocorrelation.
+// Compare all the voices together without assuming a fixed note or pitch.
+function comparePitch(source: Float32Array, output: Float32Array): { cents: number; similarity: number } {
+  const original = autocorrelation(source)
+  const slowed = autocorrelation(output)
+  let best = { cents: NaN, similarity: -1 }
+  for (let cents = -600; cents <= 600; cents++) {
+    const ratio = 2 ** (cents / 1200)
+    let product = 0
+    let power = 0
+    let outputPower = 0
+    for (let lag = RATE / 1000; lag <= RATE / 75; lag++) {
+      const x = lag * ratio
+      const i = Math.floor(x)
+      const value = original[i] + (x - i) * (original[i + 1] - original[i])
+      product += value * slowed[lag]
+      power += value ** 2
+      outputPower += slowed[lag] ** 2
+    }
+    const similarity = product / Math.sqrt(power * outputPower)
+    if (similarity > best.similarity) best = { cents, similarity }
+  }
+  return best
+}
+
+function autocorrelation(samples: Float32Array): Float64Array {
+  const result = new Float64Array(RATE / 50)
+  for (let lag = 0; lag < result.length; lag++) {
+    let sum = 0
+    for (let i = lag; i < samples.length; i++) sum += samples[i] * samples[i - lag]
+    result[lag] = sum
+  }
+  return result
 }
 
 function report(type: string, value: number): void {

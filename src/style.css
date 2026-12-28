@@ -94,7 +94,6 @@ dialog p:empty { display:none }
 dialog h3 { font-size:16px; margin-top:20px }
 dialog .close { position:absolute; right:14px; top:15px; padding:0; width:42px }
 #picker { margin-top:20px; width:100%; height:48px }
-#demo { margin:14px auto -8px; display:flex; color:var(--purple) }
 summary { color:#5f40bc; cursor:pointer; margin-top:16px }
 pre { white-space:pre-wrap; font-size:11px }
 #problem { color:#ad2546 }
@@ -153,7 +152,20 @@ pre { white-space:pre-wrap; font-size:11px }
   #mixer { padding:0 12px }
 }
 main.wrap { padding-top:22px }
-.discovery,#shortcuts,#finder label,#matches button,.choice,.recordControls { display:flex; align-items:center }
+.editionBar,.discovery,#shortcuts,#finder label,#matches button,.choice,.recordControls { display:flex; align-items:center }
+.editionBar { flex-wrap:wrap; gap:8px 16px; color:#655f7c; font-size:14px; margin-bottom:12px }
+.editionBar strong { font-weight:600 }
+.editionBar a { color:#5934b2; text-underline-offset:3px }
+#goLocal { margin-left:auto }
+#fileHelp { font-size:13px; line-height:1.6; margin:-4px 0 16px; color:var(--muted) }
+#welcome h2 { font-size:clamp(22px,3vw,30px); font-weight:650 }
+#welcome p { max-width:32em; color:#ded8f5; line-height:1.7; font-size:15px; margin:10px 0 20px }
+#startSong { background:#fff; color:#412b82 }
+#startVideo { background:#ebe9f8; color:#5134a0; min-height:46px }
+#startVideo:hover { background:#dfdaf9 }
+#handoff { margin-bottom:18px }
+#clipStudio { display:block; text-align:center; background:#5742b0; color:white; font-size:15px; font-weight:600; padding:12px; border-radius:11px; text-decoration:none }
+#handoff p { font-size:13px }
 .discovery { gap:20px; justify-content:space-between; margin-bottom:18px }
 #finder { position:relative; flex:1; min-width:0 }
 #finder label { gap:10px; padding:0 14px; border:1px solid #dfdde9; background:white; border-radius:13px; height:46px }
@@ -164,8 +176,7 @@ main.wrap { padding-top:22px }
 #matches { z-index:5; position:absolute; top:calc(100% + 6px); width:100%; background:white; border:1px solid var(--line); border-radius:13px; padding:10px; box-shadow:0 8px 24px #30254e1a; overflow:auto; max-height:44vh; line-height:1.6; font-size:14px }
 #matches button { width:100%; justify-content:space-between; white-space:normal; overflow-wrap:anywhere; text-align:left }
 #matches small { font-weight:400; text-align:right; flex-shrink:0; max-width:48% }
-#shortcuts { gap:5px; color:#716f81; font-size:13px }
-#shortcuts span { margin-right:6px }
+#shortcuts { flex-wrap:wrap; gap:6px; padding:0; margin:10px 0 0; min-width:0; border:0 }
 #shortcuts button { color:#564396; padding:0 12px; border-radius:10px; min-height:38px; background:#ebe9f8 }
 #shortcuts button:hover { background:#dfdaf9 }
 #searchStatus:not(:empty),#estimate { font-size:14px; color:#645986; line-height:1.55; margin:12px 0; overflow-wrap:anywhere }
@@ -186,11 +197,68 @@ main.wrap { padding-top:22px }
 @media(max-width:755px) {
   .discovery { display:block; margin-bottom:12px }
   main.wrap { padding-top:14px }
-  #shortcuts { margin-top:9px; justify-content:space-between; gap:4px }
+  #startVideo { margin-top:9px; width:100% }
+  #welcome { display:block; padding:24px }
+  #welcome img { display:none }
   #shortcuts button { font-size:13px; padding:0 6px; flex:1; min-height:36px }
-  #shortcuts span { margin-right:2px; font-size:12px }
   .song { position:relative; padding-right:38px }
   #copy { position:absolute; top:0; right:0 }
 }
 @media (min-width:681px) and (max-width:755px) { .song { padding-right:38px } }
-@media (max-width:345px) { #shortcuts span { display:none } }
+
+#library:has(#clip:not([hidden])) { width:min(560px,94vw) }
+#library #trimLocal { color:var(--purple); width:100%; margin:5px 0 }
+#clip { min-width:0; border:0; padding:0; margin:12px 0 }
+#videoTools,.clipModes,#clipTimes,.clipActions,#clipSource { display:flex; align-items:center; gap:8px }
+#videoTools { justify-content:space-between; flex-wrap:wrap; margin-bottom:8px }
+#videoTools a { color:#60499c; font-size:13px }
+#clipVideo iframe { display:block; border:0; width:100%; aspect-ratio:16/9; min-height:200px; border-radius:12px; margin-bottom:14px }
+.clipModes { padding:4px; background:#f2f1f7; border-radius:14px; gap:4px }
+.clipModes button { flex:1; color:var(--muted); min-height:38px }
+.clipModes button[aria-pressed=true] { color:#5134b2; background:#fff; box-shadow:0 1px 4px #27194918 }
+#clipTimes { margin-top:14px; gap:12px; flex-wrap:wrap }
+#clipTimes label { color:#625f72; font-size:13px; flex:1; min-width:78px }
+#clipTimes input { display:block; margin-top:4px; border:1px solid #dedbe8; color:inherit; font-size:16px; border-radius:10px; padding:9px; width:100%; cursor:text; font-variant-numeric:tabular-nums }
+#clipLength { padding-top:18px; font-size:14px; color:#6948ab }
+#clipSource { margin-top:14px; flex-wrap:wrap }
+#clipName { min-width:0; flex:1 1 120px; font-size:13px; color:var(--muted); overflow-wrap:anywhere }
+#clipWave { margin:16px 9px 0; position:relative; height:58px; background:#f5f4fa; border-radius:8px }
+#clipRegion { position:absolute; inset-block:0; border-inline:2px solid var(--purple); background:#774bda25; pointer-events:none }
+#clipWave input { position:absolute; left:-10px; top:0; margin:0; width:calc(100% + 20px); height:100%; pointer-events:none; background:none; appearance:none }
+#clipWave input::-webkit-slider-thumb { pointer-events:auto; appearance:none; width:20px; height:34px; border-radius:7px; background:var(--purple); border:3px solid white; box-shadow:0 1px 4px #300c6440 }
+#clipWave input::-moz-range-thumb { pointer-events:auto; width:16px; height:30px; border-radius:7px; background:var(--purple); border:2px solid white }
+#clipWave input:focus-visible { z-index:1 }
+#clipFrom::-webkit-slider-thumb { transform:translateY(-12px) }
+#clipTo::-webkit-slider-thumb { transform:translateY(12px) }
+.clipActions { justify-content:center; margin:10px 0 0; flex-wrap:wrap }
+#clip button { color:#573bb0; padding-inline:10px }
+#clipPicker,#showVideo,.clipActions button { background:#f3efff }
+#clip #clipWarning { color:#aa2749 }
+#clip[hidden] ~ #clipSubmit, #clip:disabled ~ #clipSubmit { display:none }
+#clipSubmit { color:white; background:var(--purple); width:100%; margin-top:14px; min-height:46px }
+#clip #rememberClip { min-height:36px; font-size:13px; padding:0; text-decoration:underline; text-underline-offset:3px }
+#savedStatus { font-size:12px; color:var(--muted); padding-left:6px }
+#clip button:disabled, #clipSubmit:disabled { opacity:.45; cursor:default }
+#library:has(#clip:not([hidden])) :is(#regular,#intro) { display:none }
+#library:has(#clip:not([hidden])) #live { border-top:1px solid var(--line); margin-top:14px }
+#clipNote,#clipWarning,#micNote { font-size:13px }
+@media(max-width:400px) {
+  #library:has(#clip:not([hidden])) { padding:19px }
+  #clipTimes { gap:7px }
+  #videoTools a { font-size:12px }
+  #clip button { padding-inline:8px; font-size:13px }
+}
+#library:has(#clip:disabled) #videoTools { display:none }
+
+#youtubeStart { width:100%; margin-block:12px; color:#fff; background:#5742b0 }
+#youtubeStart:hover { background:#473393 }
+#library:has(#options:not([hidden]) #youtubeEditor:not([hidden])) { width:min(560px,94vw); padding:0; max-height:94dvh }
+#library:has(#options:not([hidden]) #youtubeEditor:not([hidden])) > :is(.close,#libTitle),
+#youtubeEditor:not([hidden]) ~ * { display:none }
+#youtubeEditor {
+  --card:#fff; --label:#1d1d1f; --label-2:#626269; --label-3:#99999f; --danger:#b32030;
+  --fill:#eeeef1; --fill-2:#dfdfe4; --accent:#1262bd; --accent-tint:#d1e4fb;
+  --accent-fill:#1262bd; --accent-fill-hover:#0855a9;
+  color:var(--label); color-scheme:light
+}
+#library:has(#youtubeEditor:not([hidden])) #problem:not(:empty) { margin:0 22px 18px; text-align:center }

@@ -1,5 +1,6 @@
 node_modules/
 dist/
+.test-dist/
 test-results/
 playwright-report/
 .DS_Store
@@ -13,3 +14,6 @@ library/
 /Fadermancer.zip
 /Fadermancer-Mac.zip
 /奇異恩典・混音分離示範.html
+
+# Private recordings and generated browser fixtures. Public CC0 takes live in how-long/.
+/tests/fixtures/voices/

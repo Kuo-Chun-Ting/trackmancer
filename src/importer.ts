@@ -4,7 +4,7 @@ import { renderVoice } from './synth'
 
 export { demoSong } from './synth'
 
-const MAX_BYTES = 120 * 1024 ** 2
+export const MAX_BYTES = 120 * 1024 ** 2
 const MAX_TRACK_SECONDS = 1536
 
 type Split = (file: File) => Promise<Song>
