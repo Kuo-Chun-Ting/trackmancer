@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Fadermancer 測試清單</title>
+  <title>Trackmancer 測試清單</title>
   <style>
     :root {
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang TC", sans-serif;
@@ -341,12 +341,20 @@
             <dt>Assert</dt><dd>送出超過 176,400 位元組且含非零取樣的 PCM，關閉錄音軌並顯示服務回傳的「兩個聲部」提示。</dd>
           </dl>
         </article>
+        <article data-test="test_sharing_when_configured_then_publish_is_enabled_after_separation">
+          <h2>分享設定完整時顯示建立連結按鈕</h2>
+          <dl>
+            <dt>Arrange</dt><dd>由獨立程序以測試用儲存空間與區域產生本機首頁。載入錄音前分享按鈕隱藏。</dd>
+            <dt>Act</dt><dd>從測試曲庫選取真人二部和聲並執行分離。</dd>
+            <dt>Assert</dt><dd>「建立分享連結」按鈕可見且啟用。測試不執行上傳。</dd>
+          </dl>
+        </article>
         <article data-test="test_export_when_opened_offline_then_plays_separated_parts_without_files_or_service">
           <h2>匯出後開啟離線練習網頁</h2>
           <dl>
             <dt>Arrange</dt><dd>在本機分離《二部和聲》真人混音，未設定雲端分享。</dd>
             <dt>Act</dt><dd>下載網頁並離線開啟。匯入前、後兩段錄音，回到原曲後重整。獨聽第一軌、第二軌歸零並播放。</dd>
-            <dt>Assert</dt><dd>可見離線版本與本機入口。重整後載入原曲，沒有本機引擎標記、匯出控制或網路請求。音量為 80%、0%、80%，播放進度超過 0.1 秒。</dd>
+            <dt>Assert</dt><dd>未設定分享時，本機版隱藏「建立分享連結」。匯出後可見離線版本與本機入口。重整後載入原曲，沒有本機引擎標記、匯出控制或網路請求。音量為 80%、0%、80%，播放進度超過 0.1 秒。</dd>
           </dl>
         </article>
         <article data-test="test_clip_when_link_matches_local_video_then_separates_only_selected_samples">

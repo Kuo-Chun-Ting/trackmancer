@@ -13,14 +13,14 @@ from .separation import separate
 from .practice import MAX_SAMPLES, PLAYER, build_practice, publish_practice
 
 ROOT = Path(__file__).resolve().parents[1]
-LIBRARY = Path(os.getenv("FADER_LIBRARY", ROOT / "library"))
+LIBRARY = Path(os.getenv("TRACKMANCER_LIBRARY", ROOT / "library"))
 AUDIO_TYPES = {".wav", ".mp3", ".flac", ".ogg", ".m4a", ".aac", ".webm", ".mp4", ".mov"}
 MAX_PCM = 44100 * 2 * 2 * 600
 app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
 app.add_middleware(TrustedHostMiddleware, allowed_hosts=["127.0.0.1", "localhost"])
 inference = asyncio.Lock()
-BUCKET = os.getenv('FADER_BUCKET')
-REGION = os.getenv('FADER_REGION')
+BUCKET = os.getenv('TRACKMANCER_BUCKET')
+REGION = os.getenv('TRACKMANCER_REGION')
 
 
 def recordings() -> dict[str, Path]:
@@ -37,9 +37,9 @@ def home(request: Request) -> Response:
     if request.url.hostname == '127.0.0.1':
         return RedirectResponse(str(request.url.replace(hostname='localhost')), status_code=307)
     html = PLAYER.read_text()
-    marker = '<meta name="fadermancer-engine" content="local">'
+    marker = '<meta name="trackmancer-engine" content="local">'
     if BUCKET and REGION:
-        marker += '<meta name="fadermancer-share" content="s3">'
+        marker += '<meta name="trackmancer-share" content="s3">'
     return HTMLResponse(html.replace("</head>", marker + "</head>", 1),
                         headers={"Cache-Control": "no-store", "X-Frame-Options": "DENY"})
 

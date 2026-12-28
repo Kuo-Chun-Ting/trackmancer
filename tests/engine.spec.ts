@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
+import { execFileSync } from 'node:child_process'
 import { vocalFile } from './vocalFile'
 
 const recording = '/api/recording?song=' + encodeURIComponent('二部和聲.wav')
@@ -107,6 +108,24 @@ test('test_record_when_stopped_then_submits_vocals_releases_mic_and_reports_mode
   await expect(page.locator('#problem')).toContainText('兩個聲部')
 })
 
+test('test_sharing_when_configured_then_publish_is_enabled_after_separation', async ({ page }) => {
+  // Arrange
+  const body = execFileSync('.venv/bin/python', ['-m', 'tests.serve', '--sharing-page'])
+  await page.route('/', route => route.fulfill({ body, contentType: 'text/html; charset=utf-8' }))
+  await page.reload()
+  const publish = page.getByRole('button', { name: '建立分享連結' })
+  await expect(publish).toBeHidden()
+
+  // Act
+  await page.locator('#search').fill('二部和聲')
+  await page.locator('#matches button').filter({ hasText: '二部和聲' }).click()
+
+  // Assert
+  await expect(page.locator('#title')).toHaveText('二部和聲', { timeout: 30000 })
+  await expect(publish).toBeVisible()
+  await expect(publish).toBeEnabled()
+})
+
 test('test_export_when_opened_offline_then_plays_separated_parts_without_files_or_service', async ({ page, browser }, testInfo) => {
   // Arrange
   const { pathToFileURL } = await import('node:url')
@@ -145,7 +164,7 @@ test('test_export_when_opened_offline_then_plays_separated_parts_without_files_o
     await expect(offline.locator('#title')).toHaveText('二部和聲')
     await expect(offline.locator('#original')).toBeHidden()
     await expect(offline.locator('#kind')).toHaveText('AI 分離 · 實驗性')
-    await expect(offline.locator('meta[name="fadermancer-engine"]')).toHaveCount(0)
+    await expect(offline.locator('meta[name="trackmancer-engine"]')).toHaveCount(0)
     await expect(offline.locator('#export')).toBeHidden()
     const solo = offline.locator('#mixer .solo').first()
     await solo.click()

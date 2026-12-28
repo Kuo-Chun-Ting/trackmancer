@@ -68,4 +68,4 @@ def test_practice_when_publishing_then_returns_only_link_to_packaged_page() -> N
     page, bucket, region = mock_publish.call_args.args
     assert bucket == 'choir' and region == 'us-west-2'
     assert b'<script type="application/json" id="practice">' in page
-    assert b'<meta name="fadermancer-engine"' not in page
+    assert b'<meta name="trackmancer-engine"' not in page

@@ -11,7 +11,7 @@ test.beforeEach(async ({ page, isMobile }) => {
   const issues: string[] = []
   errors.set(page, issues)
   page.on('pageerror', error => issues.push(error.message))
-  const app = 'https://fadermancer.test/'
+  const app = 'https://trackmancer.test/'
   await page.route(/^https?:/, async route => {
     if (isMobile && route.request().url() === app && route.request().isNavigationRequest()) {
       return route.fulfill({ path: html, contentType: 'text/html; charset=utf-8' })
@@ -228,7 +228,7 @@ test('test_search_when_using_title_or_link_then_embedded_vocals_need_no_files', 
   await expect(page.locator('#matches')).toBeHidden()
   await page.locator('#search').fill('Silent Night')
   await expect(page.locator('#matches')).toContainText('合成導唱')
-  const url = 'https://fadermancer.test/voices.html'
+  const url = 'https://trackmancer.test/voices.html'
   const audio = vocalTracks(4, 4).map(file => file.buffer.toString('base64'))
   const data = JSON.stringify({ title: '重唱練習', audio, acappella: true, scale: 1 })
   const embedded = '<script type="application/json" id="practice">' + data + '</script>'

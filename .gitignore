@@ -11,8 +11,8 @@ __pycache__/
 .pytest_cache/
 library/
 
-/Fadermancer.zip
-/Fadermancer-Mac.zip
+/Trackmancer.zip
+/Trackmancer-Mac.zip
 /奇異恩典・混音分離示範.html
 
 # Private recordings and generated browser fixtures. Public CC0 takes live in how-long/.

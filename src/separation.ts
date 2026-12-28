@@ -3,7 +3,7 @@ import { ANALYSIS_RATE as analysisRate, toPCM } from './clip/pcm'
 import type { ClipRange } from './clip/selection'
 import { RATE, type Song } from './song'
 
-export const hasEngine = !!document.querySelector('meta[name="fadermancer-engine"][content="local"]')
+export const hasEngine = !!document.querySelector('meta[name="trackmancer-engine"][content="local"]')
 
 export async function separateSong(file: File, acappella: boolean, signal: AbortSignal): Promise<Song> {
   if (!hasEngine) {

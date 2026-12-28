@@ -2,6 +2,8 @@
 
 本機版、內建三首和匯出網頁均免帳號。下列選項依團隊需要啟用。
 
+從舊版升級時，請將啟動設定中的曲庫路徑、儲存貯體與區域依序改用 `TRACKMANCER_LIBRARY`、`TRACKMANCER_BUCKET`、`TRACKMANCER_REGION`，保留原值並重啟服務。舊變數名稱不再生效。未設定時會讀取專案內的 `library/`，並隱藏分享按鈕。
+
 ## 團員用手機開連結
 
 若已有 HTTPS 網站，可直接放置匯出的單一 HTML。只想分享內建導唱時，放置 `dist/index.html` 即可。請確認錄音的分享權限。網站要允許內嵌樣式、程式、WebAssembly 及 data URL 音訊模組。不要把本機 API 或整個專案目錄架到公開網站。
@@ -13,7 +15,7 @@
 3. 關閉舊服務，在專案根目錄以實際設定啟動。下列名稱為範例。
 
 ```sh
-FADER_BUCKET=your-private-bucket FADER_REGION=ap-northeast-1 AWS_PROFILE=choir ./啟動練習室.command
+TRACKMANCER_BUCKET=your-private-bucket TRACKMANCER_REGION=ap-northeast-1 AWS_PROFILE=choir ./啟動練習室.command
 ```
 
 4. 用有權分享的內容按「建立分享連結」。確認後才會上傳。先用另一台裝置開啟回傳網址，確認能直接播放和調整各部。若需提前撤下，移除對應物件並檢查已發出的副本。

@@ -5,7 +5,7 @@ import { get } from './ui'
 type Practice = { title: string; acappella: boolean; scale: number; audio: string[] }
 const embedded = document.getElementById('practice')
 export const practice: Practice | null = embedded ? JSON.parse(embedded.textContent!) : null
-const canPublish = !!document.querySelector('meta[name="fadermancer-share"][content="s3"]')
+const canPublish = !!document.querySelector('meta[name="trackmancer-share"][content="s3"]')
 
 export async function readPractice(signal: AbortSignal): Promise<Song> {
   if (!practice) throw new Error('找不到練習曲。')
