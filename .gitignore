@@ -1,0 +1,15 @@
+node_modules/
+dist/
+test-results/
+playwright-report/
+.DS_Store
+
+.venv/
+.weights/
+__pycache__/
+.pytest_cache/
+library/
+
+/Fadermancer.zip
+/Fadermancer-Mac.zip
+/奇異恩典・混音分離示範.html

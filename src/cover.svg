@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240">
+  <defs>
+    <linearGradient id="sky" x2="0" y2="1"><stop stop-color="#8f83e5"/><stop offset=".42" stop-color="#f4afa5"/><stop offset=".68" stop-color="#ffde9d"/></linearGradient>
+    <linearGradient id="haze" x2="0" y2="1"><stop stop-color="#fffbe1"/><stop offset="1" stop-color="#ffdc8b"/></linearGradient>
+    <filter id="paper"><feTurbulence type="fractalNoise" baseFrequency=".64" numOctaves="3" stitchTiles="stitch"/></filter>
+    <path id="r" d="M-10 160C63 248 145 126 254 187"/>
+    <path id="s" d="M-15 110Q28 82 78 127T196 147T278 116"/>
+  </defs>
+  <path fill="url(#sky)" d="M0 0H240V240H0Z"/>
+  <circle fill="url(#haze)" cx="146" cy="92" r="48"/>
+  <g fill="none" stroke="#fff3d5" stroke-width="1" opacity=".64">
+    <circle cx="146" cy="92" r="56"/><circle cx="146" cy="92" r="66"/><circle cx="146" cy="92" r="78"/>
+  </g>
+  <path fill="#f08c83" d="M0 112Q35 80 89 117C164 159 183 74 240 75V240H0"/>
+  <path fill="#a568a6" d="M0 134C109 180 144 85 240 102V240H0"/>
+  <path fill="#7061af" d="M0 94C84 72 116 211 240 113V240H0"/>
+  <g fill="none" stroke="#f4bcb8" stroke-width=".85" opacity=".8">
+    <use href="#s"/><use href="#s" y="5"/><use href="#s" y="10"/><use href="#s" y="15"/><use href="#s" y="20"/><use href="#s" y="25"/>
+  </g>
+  <path fill="#443985" d="M0 153C100 214 147 102 240 134V240H0"/>
+  <path fill="#272359" d="M0 138C81 220 185 131 240 165V240H0"/>
+  <g fill="none" stroke="#be9bdf" stroke-width=".8" opacity=".76">
+    <use href="#r"/><use href="#r" y="6"/><use href="#r" y="12"/><use href="#r" y="18"/><use href="#r" y="24"/><use href="#r" y="30"/><use href="#r" y="36"/><use href="#r" y="42"/><use href="#r" y="48"/><use href="#r" y="54"/>
+  </g>
+  <path fill="none" stroke="#292456" stroke-width="2" stroke-linecap="round" d="M42 53q7-1 11 4 2-7 10-9m7-14q5 0 8 3 1-5 7-6m-7 34q5-2 10 2 1-5 6-7"/>
+  <path filter="url(#paper)" opacity=".17" d="M0 0H240V240H0Z"/>
+</svg>

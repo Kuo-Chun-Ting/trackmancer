@@ -1,0 +1,590 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Fadermancer 測試清單</title>
+  <style>
+    :root {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang TC", sans-serif;
+      color: #1b2028;
+      --muted: #616b79;
+      --line: #e7eaef;
+      --sidebar: #f5f6f8;
+      --blue: #1556a3;
+      -webkit-font-smoothing: antialiased;
+    }
+    * { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+    body { margin: 0; display: grid; grid-template-columns: clamp(240px, 23vw, 286px) minmax(0, 1fr); }
+    button, input { color: inherit; font: inherit; }
+    button, summary { cursor: pointer; }
+    button { background: none; border: 0; text-align: left; }
+    summary { display: flex; align-items: center; list-style: none; }
+    summary::-webkit-details-marker { display: none; }
+    :focus-visible { outline: 2px solid #2772c4; outline-offset: 2px; }
+    svg { width: 17px; height: 17px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+    aside {
+      position: sticky; top: 0; height: 100vh; height: 100dvh; display: flex; flex-direction: column;
+      background: var(--sidebar); border-right: 1px solid #e1e5ea;
+    }
+    header { padding: 30px 21px 15px; }
+    h1 { margin: 0; font-size: 22px; letter-spacing: -.6px; }
+    #total { color: var(--muted); font-size: 13px; margin: 5px 0 20px; }
+    #menu { display: none; }
+    .search { display: flex; align-items: center; position: relative; color: var(--muted); }
+    .search svg { position: absolute; left: 10px; pointer-events: none; }
+    input { width: 100%; height: 36px; border: 1px solid #dce0e6; border-radius: 9px; background: white; padding: 0 9px 0 34px; font-size: 14px; color: #232932; }
+    input::placeholder { color: #717984; }
+    nav { padding: 0 12px 18px; overflow-y: auto; }
+    nav details { margin: 0 0 12px; }
+    nav summary, nav button { gap: 10px; border-radius: 8px; min-height: 38px; padding: 8px 12px; }
+    nav summary { font-weight: 650; font-size: 16px; }
+    nav button { display: flex; align-items: center; width: 100%; padding-left: 33px; color: #454e5c; font-size: 14px; line-height: 1.5; }
+    nav small { margin-left: auto; font-weight: 400; font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
+    nav button[aria-current] { background: #dfeafb; color: var(--blue); font-weight: 600; }
+    nav button[aria-current] small { color: inherit; }
+    nav summary::before, article summary::after, .path::before, .notes summary::after {
+      content: ""; width: 6px; height: 6px; border: solid currentColor; border-width: 1.6px 1.6px 0 0;
+      transform: rotate(45deg); margin-right: 3px; flex: none;
+    }
+    nav details[open] summary::before, article details[open] summary::after, .notes[open] summary::after { transform: translateY(-2px) rotate(135deg); }
+    .notes { margin-top: auto; padding: 14px 22px; border-top: 1px solid var(--line); color: var(--muted); font-size: 13px; line-height: 1.65; }
+    .notes summary { justify-content: space-between; }
+    .notes p { margin: 10px 0 0; }
+    main { width: 100%; max-width: 1020px; padding: 34px clamp(32px, 5vw, 76px) 60px; margin: 0 auto; overflow-wrap: anywhere; }
+    main:focus { outline: none; }
+    .path { display: flex; gap: 10px; align-items: center; color: var(--muted); font-size: 14px; font-weight: 500; margin: 0 0 19px; }
+    .path span { order: -1; font-weight: 600; }
+    .path::before { color: #98a0ac; width: 5px; height: 5px; }
+    article { position: relative; }
+    article:not([hidden]) ~ article { border-top: 1px solid #d9dee5; margin-top: 24px; padding-top: 30px; }
+    h2 { font-size: 22px; line-height: 1.45; margin: 0 100px 8px 0; letter-spacing: -.4px; font-weight: 650; }
+    h2 small { display: inline-block; font-size: 13px; color: var(--muted); font-weight: 400; margin-left: 10px; letter-spacing: 0; }
+    dl { margin: 0; display: grid; grid-template-columns: 98px minmax(0, 1fr); color: #353c46; font-size: 15px; line-height: 1.7; }
+    dt, dd { padding: 11px 0; margin: 0; }
+    dt { font-size: 14px; font-weight: 550; line-height: 25.5px; color: var(--muted); }
+    dd + dt, dd ~ dd { border-top: 1px solid var(--line); }
+    article summary { position: absolute; top: 0; right: 0; color: var(--muted); font-size: 13px; font-weight: 500; gap: 6px; min-height: 32px; }
+    article:not([hidden]) ~ article summary { top: 30px; }
+    article summary::after { width: 5px; height: 5px; }
+    article details[open] summary { color: var(--blue); }
+    article details dl { font-size: 13px; margin: 6px 0; padding: 5px 0; border-block: 1px solid var(--line); }
+    article details dt, article details dd { padding: 5px 0; font-size: 13px; }
+    article details dd + dt, article details dd ~ dd { border: 0; }
+    code { font: 12px/1.65 ui-monospace, SFMono-Regular, Menlo, monospace; user-select: all; }
+    #empty { text-align: center; color: var(--muted); padding: 44px 0; }
+    @media (hover: hover) {
+      nav button:not([aria-current]):hover, nav summary:hover { background: #eaeef2; }
+      article summary:hover, .notes summary:hover { color: var(--blue); }
+    }
+    @media (max-width: 760px) {
+      body { display: block; }
+      aside { z-index: 1; height: auto; max-height: 85vh; max-height: 85dvh; border-right: 0; border-bottom: 1px solid var(--line); }
+      header { padding: 13px 18px; display: grid; grid-template-columns: 1fr auto; align-items: center; }
+      h1 { font-size: 19px; }
+      #total { margin: 2px 0 0; font-size: 12px; }
+      #menu { display: flex; gap: 6px; align-items: center; grid-area: 1 / 2 / 3 / 3; font-size: 14px; color: var(--blue); padding: 0 0 0 12px; min-height: 44px; }
+      .search { grid-column: 1 / -1; margin-top: 10px; }
+      input { font-size: 16px; }
+      nav button, nav summary { min-height: 44px; }
+      aside:not(.expanded) :is(nav,.notes) { display: none; }
+      main { padding: 22px 18px 42px; }
+      main:focus { outline: none; }
+    .path { margin-bottom: 15px; font-size: 13px; }
+      h2 { font-size: 19px; margin-right: 0; }
+      dl { grid-template-columns: 78px minmax(0, 1fr); }
+      dt { font-size: 13px; }
+      article summary { position: static; min-height: 40px; width: fit-content; }
+      article:not([hidden]) ~ article { margin-top: 14px; padding-top: 20px; }
+      article details dl { grid-template-columns: 48px minmax(0, 1fr); }
+    }
+  </style>
+</head>
+<body>
+  <aside>
+    <header>
+      <h1>Test Inventory</h1>
+      <p id="total" role="status"></p>
+      <button id="menu" aria-expanded="false" aria-controls="scopes">
+        <svg aria-hidden="true" viewBox="0 0 20 20"><rect x="1.5" y="3" width="17" height="14" rx="2"/><path d="M8 3v14"/></svg>目錄
+      </button>
+      <label class="search">
+        <svg aria-hidden="true" viewBox="0 0 20 20"><circle cx="8" cy="8" r="6"/><path d="m12.5 12.5 5.5 5.5"/></svg>
+        <input type="search" aria-label="搜尋測試" placeholder="搜尋測試、檔案或函式" autocomplete="off" spellcheck="false">
+      </label>
+    </header>
+    <nav id="scopes" aria-label="測試層級與範圍"></nav>
+    <details class="notes">
+      <summary>計數方式</summary>
+      <p>每個標題對應一個函式。練習室操作分桌機 Chromium、手機視窗 Chromium 與 WebKit 計數。全曲分離按曲目計數。其他測試以測試框架列出的案例計數，函式內的多次量測不重複計入。</p>
+    </details>
+  </aside>
+  <main tabindex="-1">
+    <p id="empty" hidden>找不到符合的測試，請換個關鍵字。</p>
+    <section class="level" data-name="E2E">
+      <section class="scope" data-name="練習室操作" data-file="tests/app.spec.ts">
+        <article data-test="test_mixer_when_playing_then_multiple_faders_solo_and_mute_are_independent" data-count="3">
+          <h2>播放時同時調整多部</h2>
+          <dl>
+            <dt>Arrange</dt><dd>開啟四部暖聲練習。</dd>
+            <dt>Act</dt><dd>播放後用觸控或鍵盤調推桿、靜音、獨聽，再重設混音。</dd>
+            <dt>Assert</dt><dd>四部保留 32%、100%、0%、0%，解除獨聽後保留靜音。重設後皆為 80%，時間繼續前進。</dd>
+          </dl>
+        </article>
+        <article data-test="test_timeline_when_loop_is_set_then_repeats_and_can_exit_to_replay" data-count="3">
+          <h2>保調慢練與循環</h2>
+          <dl>
+            <dt>Arrange</dt><dd>進到第 5 秒。</dd>
+            <dt>Act</dt><dd>嘗試相同起終點，再設 5 至 5.8 秒，改為 0.75 倍速，解除循環並播至末尾。</dd>
+            <dt>Assert</dt><dd>提示區間至少 0.25 秒。循環時跨回起點，清除後越過終點，曲終歸零後可重播。</dd>
+          </dl>
+        </article>
+        <article data-test="test_import_when_audio_is_invalid_then_preserves_mix_and_accepts_aligned_files" data-count="3">
+          <h2>匯入失敗復原與短軌補零</h2>
+          <dl>
+            <dt>Arrange</dt><dd>保留 13% 推桿設定，準備一秒及兩秒的 WAV。</dd>
+            <dt>Act</dt><dd>先選單檔、再混入損壞檔，最後選取兩個正確檔案。</dd>
+            <dt>Assert</dt><dd>錯誤保留舊曲。長檔名無水平溢出，短軌結束後仍有實際訊號。</dd>
+          </dl>
+        </article>
+        <article data-test="test_output_when_all_faders_are_zero_then_silence_is_reversible" data-count="3">
+          <h2>全體靜音後恢復</h2>
+          <dl>
+            <dt>Arrange</dt><dd>將分析器接至瀏覽器播放節點。</dd>
+            <dt>Act</dt><dd>播放兩條測試音，推桿全歸零後再恢復一條。</dd>
+            <dt>Assert</dt><dd>峰值從大於 0.2 降至不超過 0.0001，恢復後大於 0.1，時鐘持續前進。</dd>
+          </dl>
+        </article>
+        <article data-test="test_import_when_changing_songs_then_midi_and_demo_start_with_fresh_controls" data-count="3">
+          <h2>中途切換 MIDI 與示範曲</h2>
+          <dl>
+            <dt>Arrange</dt><dd>舊曲已有循環與 0.5 倍速。</dd>
+            <dt>Act</dt><dd>從檔案選擇器匯入三聲部 MIDI，再載回示範。</dd>
+            <dt>Assert</dt><dd>MIDI 產生三軌，速度及區間重設。示範回到四軌暫停。</dd>
+          </dl>
+        </article>
+        <article data-test="test_play_when_resume_fails_once_then_reuses_loaded_audio" data-count="3">
+          <h2>暫停後重試</h2>
+          <dl>
+            <dt>Arrange</dt><dd>先成功播放並暫停，模擬瀏覽器在下一次恢復音訊時失敗。</dd>
+            <dt>Act</dt><dd>再次按播放。</dd>
+            <dt>Assert</dt><dd>進度從暫停處往前，錯誤消失，輸出仍有聲音。</dd>
+          </dl>
+        </article>
+        <article data-test="test_search_when_using_title_or_link_then_four_parts_need_no_files" data-count="3">
+          <h2>用歌名搜尋與連結重開曲目</h2>
+          <dl>
+            <dt>Arrange</dt><dd>開啟練習室，不選檔案。</dd>
+            <dt>Act</dt><dd>搜尋 Silent Night，把女低音調至 0%，重整頁面並播放，再貼上未登錄的 Spotify 連結。</dd>
+            <dt>Assert</dt><dd>顯示《平安夜》四部、2:31 與女低音 0%。網址含 #song=silent，重整後可播放同曲。未登錄的連結顯示不擷取串流音訊的提示。</dd>
+          </dl>
+        </article>
+      </section>
+      <section class="scope" data-name="雙指同步操作" data-file="tests/touch.spec.ts">
+        <article data-test="test_mixer_when_two_fingers_slide_then_both_parts_change_during_playback">
+          <h2>同時拖動兩部</h2>
+          <dl>
+            <dt>Arrange</dt><dd>開啟手機視窗 Chromium，播放示範。</dd>
+            <dt>Act</dt><dd>送出兩個同步觸控點，拖動女高音及女低音推桿。</dd>
+            <dt>Assert</dt><dd>兩軌同時到達 30% 和 0%，其餘維持 80%，播放持續。</dd>
+          </dl>
+        </article>
+      </section>
+      <section class="scope" data-name="本機分離與錄音" data-file="tests/engine.spec.ts">
+        <article data-test="test_catalog_when_searching_registered_link_then_splits_and_plays_without_file">
+          <h2>用已登錄連結開啟本機歌曲</h2>
+          <dl>
+            <dt>Arrange</dt><dd>啟動本機服務，登錄《雙部滑音》測試錄音，監看對外請求。</dd>
+            <dt>Act</dt><dd>貼上登錄連結，點選搜尋結果，將高聲部歸零再播放。</dd>
+            <dt>Assert</dt><dd>30 秒內顯示歌名。高、低人聲及伴奏與殘音三軌顯示 0%、80%、80%，有估算提示，進度超過 0.1 秒。網址含 #song=local，無外部 HTTP 請求。</dd>
+          </dl>
+        </article>
+        <article data-test="test_import_when_one_full_song_then_returns_real_parts_and_recovers_from_silence">
+          <h2>單檔分離與失敗復原</h2>
+          <dl>
+            <dt>Arrange</dt><dd>準備雙部混音 WAV 及同檔的靜音版本。</dd>
+            <dt>Act</dt><dd>匯入混音，獨聽第一軌，再匯入靜音檔。</dd>
+            <dt>Assert</dt><dd>首次匯入在 30 秒內顯示歌名，產生三軌。靜音檔提示音量太低，保留原曲和獨聽設定。</dd>
+          </dl>
+        </article>
+        <article data-test="test_record_when_microphone_denied_then_can_retry_and_discard_safely">
+          <h2>麥克風權限與捨棄錄音</h2>
+          <dl>
+            <dt>Arrange</dt><dd>模擬首次拒絕麥克風權限，第二次提供音訊串流。</dd>
+            <dt>Act</dt><dd>重試錄音，開始後捨棄。</dd>
+            <dt>Assert</dt><dd>初次顯示權限說明，重試可錄音。捨棄後關閉錄音軌、清空進度並恢復選檔。</dd>
+          </dl>
+        </article>
+        <article data-test="test_record_when_stopped_then_analyzes_captured_audio_and_releases_mic">
+          <h2>停止錄音後分析單聲訊號</h2>
+          <dl>
+            <dt>Arrange</dt><dd>用振盪器模擬麥克風輸入。</dd>
+            <dt>Act</dt><dd>錄至 0:02 後停止，檢查送往本機 /api/separate 的資料及串流狀態。</dd>
+            <dt>Assert</dt><dd>送出超過 176,400 位元組並關閉錄音軌，15 秒內提示需要兩個聲部。</dd>
+          </dl>
+        </article>
+        <article data-test="test_export_when_opened_offline_then_plays_separated_parts_without_files_or_service">
+          <h2>匯出後開啟離線練習網頁</h2>
+          <dl>
+            <dt>Arrange</dt><dd>選擇本機雙部滑音混音，完成模型分離，未設定雲端分享。</dd>
+            <dt>Act</dt><dd>下載網頁，在新的離線瀏覽器分頁開啟。獨聽第一部、第二部歸零並播放。</dd>
+            <dt>Assert</dt><dd>保留原標題與實驗性提示。沒有本機引擎標記、匯出控制或網路請求，音量為 80%、0%、80%，播放進度超過 0.1 秒。</dd>
+          </dl>
+        </article>
+      </section>
+      <section class="scope" data-name="手機團練網頁" data-file="tests/share.spec.ts">
+        <article data-test="test_practice_when_opening_six_tracks_on_mobile_then_plays_without_other_requests" data-count="2">
+          <h2>手機瀏覽器開啟三分鐘練習網頁</h2>
+          <dl>
+            <dt>Arrange</dt><dd>用六條測試訊號打包三分鐘網頁，曲名含 HTML 結束標籤。</dd>
+            <dt>Act</dt><dd>在 Chromium 和 WebKit 的 375 × 812 手機視窗，以攔截的 HTTPS 測試網址開啟，第四軌歸零後播放。</dd>
+            <dt>Assert</dt><dd>曲名按原文字顯示。檔案小於 120 MiB，時間為 3:00，六軌音量僅第四軌為 0%，播放超過 0.2 秒，無額外請求和橫向溢出，保留網址參數。</dd>
+          </dl>
+        </article>
+      </section>
+    </section>
+    <section class="level" data-name="整合測試">
+      <section class="scope" data-name="匯出和分享權限" data-file="tests/test_practice.py">
+        <article data-test="test_practice_when_exporting_locally_then_never_publishes_without_opt_in">
+          <h2>本機匯出與拒絕條件</h2>
+          <dl>
+            <dt>Arrange</dt><dd>未設定分享空間，監看上傳函式。</dd>
+            <dt>Act</dt><dd>請求匯出本機頁面，另試未設定就發布、來源不符、音訊過大。</dd>
+            <dt>Assert</dt><dd>本機回傳可讀的練習頁，三種無效請求依序為 403、403、413。未呼叫發布函式。</dd>
+          </dl>
+        </article>
+        <article data-test="test_practice_when_publishing_then_returns_only_link_to_packaged_page">
+          <h2>確認發布後取得連結</h2>
+          <dl>
+            <dt>Arrange</dt><dd>設定模擬儲存空間及上傳結果。</dd>
+            <dt>Act</dt><dd>從允許來源明確請求分享。</dd>
+            <dt>Assert</dt><dd>只回傳測試網址。上傳函式僅呼叫一次，內容為含音訊的靜態播放器，沒有本機引擎標記。</dd>
+          </dl>
+        </article>
+      </section>
+      <section class="scope" data-name="全曲聲部配對" data-file="tests/choir.py">
+        <article data-test="diagnose" data-count="3">
+          <h2>三首四部合唱的分段配對與短窗診斷</h2>
+          <dl>
+            <dt>Arrange</dt><dd>以《奇異恩典》210.6 秒、《平安夜》151.5 秒、《齊來崇拜》329.75 秒的四軌導音為參考。各曲混成一份錄音後用清唱模式分離。</dd>
+            <dt>Act</dt><dd>依模型實際推論分段比較各軌相關性。三曲分別略過 7.2、6、8 秒引子後，再按 10 秒短窗檢查。另列全曲相關矩陣和逐部歸零的投影變化。</dd>
+            <dt>Assert</dt><dd>四軌長度須與參考一致，含重疊的推論段和約 27 秒的不重疊段都須維持一對一配對順序。加上 --strict 時，每個短窗的逐部最佳與一對一配對也都須一致。無法配對視作不符，投影變化僅供診斷。</dd>
+          </dl>
+        </article>
+      </section>
+      <section class="scope" data-name="模型分離與重組" data-file="tests/test_separation.py">
+        <article data-test="test_separate_when_mixed_duet_then_muting_is_selective_and_sum_restores_song">
+          <h2>有伴奏的雙部混音</h2>
+          <dl>
+            <dt>Arrange</dt><dd>將兩個合成母音和脈衝伴奏混成 32 秒立體聲。</dd>
+            <dt>Act</dt><dd>用有伴奏模式分離，先加總三軌，再依次靜音兩條人聲，量測各參考訊號的投影變化。</dd>
+            <dt>Assert</dt><dd>輸出三條 24 kHz、32 秒的 float32 音軌。重組後每個樣本的絕對誤差不超過 10⁻⁶。靜音目標至少衰減 10 dB，其他人聲及伴奏變化不超過 ±3 dB。</dd>
+          </dl>
+        </article>
+        <article data-test="test_separate_when_single_singer_then_no_fake_harmony">
+          <h2>單一人聲</h2>
+          <dl>
+            <dt>Arrange</dt><dd>僅保留高聲部合成母音。</dd>
+            <dt>Act</dt><dd>用清唱模式分離。</dd>
+            <dt>Assert</dt><dd>拒絕輸出並提示需要兩個聲部。</dd>
+          </dl>
+        </article>
+        <article data-test="test_separate_when_short_final_segment_then_keeps_original_duration">
+          <h2>極短尾段</h2>
+          <dl>
+            <dt>Arrange</dt><dd>建立比一個分析段落多 11 幀的雙部清唱。</dd>
+            <dt>Act</dt><dd>分離後加總三軌，與重取樣至 24 kHz 的原音比較。</dd>
+            <dt>Assert</dt><dd>各軌長度與原音一致，重組後每個樣本的絕對誤差不超過 10⁻⁶。</dd>
+          </dl>
+        </article>
+      </section>
+      <section class="scope" data-name="離線數位輸出" data-file="tests/audio.spec.ts">
+        <article data-test="test_mix_when_any_subset_is_zeroed_then_residue_is_below_minus_80_dbfs">
+          <h2>靜音殘留</h2>
+          <dl>
+            <dt>Arrange</dt><dd>把要靜音的組合送左聲道，其餘送右聲道。</dd>
+            <dt>Act</dt><dd>四軌逐一測試 15 種非空歸零組合。</dd>
+            <dt>Assert</dt><dd>200 至 500 毫秒內殘留不高於 −80 dBFS。全靜音時時鐘仍走。</dd>
+          </dl>
+        </article>
+        <article data-test="test_mix_when_levels_change_then_each_frequency_follows_only_its_own_fader">
+          <h2>獨立增益</h2>
+          <dl>
+            <dt>Arrange</dt><dd>播放 4 個頻率並量測基準。</dd>
+            <dt>Act</dt><dd>設定 100%、25%、60%、0%，接著獨聽第三部。</dd>
+            <dt>Assert</dt><dd>各頻率相對振幅符合推桿比例，獨聽只保留第三部。</dd>
+          </dl>
+        </article>
+        <article data-test="test_mix_when_seeking_50_times_then_parts_stay_within_one_millisecond">
+          <h2>跳轉同步</h2>
+          <dl>
+            <dt>Arrange</dt><dd>用 4 軌帶有已知時差的脈衝。</dd>
+            <dt>Act</dt><dd>按不同順序跳轉 50 次。</dd>
+            <dt>Assert</dt><dd>扣除預定時間差後，對齊誤差不超過 1 毫秒。</dd>
+          </dl>
+        </article>
+        <article data-test="test_mix_when_slowed_then_voice_keeps_pitch_and_timeline_slows">
+          <h2>放慢不變調</h2>
+          <dl>
+            <dt>Arrange</dt><dd>獨聽 440 Hz 的聲部。</dd>
+            <dt>Act</dt><dd>0.75 倍速播放，量測一秒的波形。</dd>
+            <dt>Assert</dt><dd>音高誤差在 1 Hz 內，原曲進度增加約 0.75 秒。</dd>
+          </dl>
+        </article>
+        <article data-test="test_mix_when_five_tracks_last_five_minutes_then_all_reach_the_end">
+          <h2>五軌耐久</h2>
+          <dl>
+            <dt>Arrange</dt><dd>建立 5 條各 300 秒的立體聲訊號。</dd>
+            <dt>Act</dt><dd>逐次渲染 128 幀至曲終。</dd>
+            <dt>Assert</dt><dd>末段仍含 5 個頻率，播放到第 720 萬幀，未發生輸出不足。</dd>
+          </dl>
+        </article>
+      </section>
+    </section>
+    <section class="level" data-name="單元測試">
+      <section class="scope" data-name="限時連結" data-file="tests/test_practice.py">
+        <article data-test="test_publish_practice_when_given_page_then_limits_access_to_one_object">
+          <h2>限制雲端連結範圍</h2>
+          <dl>
+            <dt>Arrange</dt><dd>用模擬 S3 用戶端接收一份練習頁。</dd>
+            <dt>Act</dt><dd>要求建立分享連結。</dd>
+            <dt>Assert</dt><dd>只上傳指定練習頁，沒有設定公開權限。取得同一物件的讀取網址，有效期參數為 604,800 秒。</dd>
+          </dl>
+        </article>
+      </section>
+      <section class="scope" data-name="分離輸入與殘音判斷" data-file="tests/test_separation.py">
+        <article data-test="test_match_overlap_when_two_voices_swap_then_restores_order_and_keeps_silent_slots">
+          <h2>銜接聲部與靜音段</h2>
+          <dl>
+            <dt>Arrange</dt><dd>準備兩條調換且衰減的波形和兩條靜音軌。</dd>
+            <dt>Act</dt><dd>執行重疊區比對。</dd>
+            <dt>Assert</dt><dd>恢復兩條聲部的順序，靜音軌維持原順序。</dd>
+          </dl>
+        </article>
+        <article data-test="test_separate_when_second_voice_is_residue_then_rejects_mix">
+          <h2>排除微弱殘音</h2>
+          <dl>
+            <dt>Arrange</dt><dd>模擬模型回報兩條有效人聲，第二條振幅只有第一條的 0.1%。</dd>
+            <dt>Act</dt><dd>用清唱模式判斷聲部數。</dd>
+            <dt>Assert</dt><dd>不把微弱殘音當作和聲，提示需要兩個聲部。</dd>
+          </dl>
+        </article>
+        <article data-test="test_separate_when_silent_then_rejects_before_inference">
+          <h2>靜音輸入</h2>
+          <dl>
+            <dt>Arrange</dt><dd>建立兩秒無聲立體聲資料。</dd>
+            <dt>Act</dt><dd>使用有伴奏模式分離。</dd>
+            <dt>Assert</dt><dd>拒絕處理，回報音量問題。</dd>
+          </dl>
+        </article>
+      </section>
+      <section class="scope" data-name="內建曲庫" data-file="tests/catalog.spec.ts">
+        <article data-test="test_loadScore_when_choosing_a_catalog_song_then_renders_the_full_four_part_score">
+          <h2>曲目資料與四部完整長度</h2>
+          <dl>
+            <dt>Arrange</dt><dd>準備三首曲目的識別碼、中英文歌名與預期秒數。</dd>
+            <dt>Act</dt><dd>依次載入《奇異恩典》《平安夜》《齊來崇拜》。</dd>
+            <dt>Assert</dt><dd>曲名、類型與四聲部順序正確。左右聲道等長，三曲分別為 210.6、151.5、329.75 秒，且各軌左聲道峰值大於 0.1。</dd>
+          </dl>
+        </article>
+        <article data-test="test_loadScore_when_id_is_unknown_then_explains_how_to_select_another_song">
+          <h2>未知曲目</h2>
+          <dl>
+            <dt>Arrange</dt><dd>指定曲庫以外的識別碼。</dd>
+            <dt>Act</dt><dd>嘗試載入樂譜。</dd>
+            <dt>Assert</dt><dd>提示找不到曲子，請從曲庫重新選取。</dd>
+          </dl>
+        </article>
+      </section>
+      <section class="scope" data-name="混音規則" data-file="tests/mix.spec.ts">
+        <article data-test="test_mixGains_when_part_is_muted_then_other_gains_are_unchanged">
+          <h2>靜音保留原值</h2>
+          <dl>
+            <dt>Arrange</dt><dd>四部原有不同音量。</dd>
+            <dt>Act</dt><dd>只靜音第四部。</dd>
+            <dt>Assert</dt><dd>其他聲部增益不變，第四部保存原值。</dd>
+          </dl>
+        </article>
+        <article data-test="test_mixGains_when_solo_is_silent_then_nothing_leaks_through">
+          <h2>獨聽與靜音優先序</h2>
+          <dl>
+            <dt>Arrange</dt><dd>一軌靜音，一軌為零，一軌有聲。</dd>
+            <dt>Act</dt><dd>獨聽靜音或零音量聲部。</dd>
+            <dt>Assert</dt><dd>兩次皆無其他聲部漏音。</dd>
+          </dl>
+        </article>
+      </section>
+      <section class="scope" data-name="匯入與導音" data-file="tests/importer.spec.ts">
+        <article data-test="test_importSong_when_voices_start_apart_then_renders_aligned_audible_tracks">
+          <h2>MIDI 聲部分配</h2>
+          <dl>
+            <dt>Arrange</dt><dd>兩聲部不同時進入，另有空軌。</dd>
+            <dt>Act</dt><dd>匯入含中文聲部名的檔案。</dd>
+            <dt>Assert</dt><dd>保留音符時間，短軌補零，辨識中文，略過空軌。</dd>
+          </dl>
+        </article>
+        <article data-test="test_importSong_when_midi_is_corrupt_then_describes_error_in_chinese">
+          <h2>MIDI 毀損</h2>
+          <dl>
+            <dt>Arrange</dt><dd>輸入無效資料。</dd>
+            <dt>Act</dt><dd>讀取 MIDI。</dd>
+            <dt>Assert</dt><dd>以中文顯示檔名及錯誤。</dd>
+          </dl>
+        </article>
+        <article data-test="test_importSong_when_midi_has_too_few_or_many_voices_then_rejects_score">
+          <h2>聲部數界線</h2>
+          <dl>
+            <dt>Arrange</dt><dd>建立一軌與九軌 MIDI。</dd>
+            <dt>Act</dt><dd>匯入兩份檔案。</dd>
+            <dt>Assert</dt><dd>皆拒絕並說明可用聲部數。</dd>
+          </dl>
+        </article>
+        <article data-test="test_importSong_when_score_exceeds_per_track_or_padded_limit_then_refuses_render">
+          <h2>長度與記憶體</h2>
+          <dl>
+            <dt>Arrange</dt><dd>準備過長的單軌及補零後超量的曲子。</dd>
+            <dt>Act</dt><dd>分別匯入。</dd>
+            <dt>Assert</dt><dd>在合成前拒絕，提示兩軌各最長 600 秒、八軌各最長 192 秒。</dd>
+          </dl>
+        </article>
+        <article data-test="test_importSong_when_audio_selection_is_invalid_then_rejects_before_decoding">
+          <h2>選檔限制</h2>
+          <dl>
+            <dt>Arrange</dt><dd>準備單一、過多、混合與超過容量的檔案。</dd>
+            <dt>Act</dt><dd>呼叫匯入。</dd>
+            <dt>Assert</dt><dd>解碼前提示分軌需 2 至 8 個音檔、MIDI 須單獨選取，或檔案總量不得超過 120 MiB。</dd>
+          </dl>
+        </article>
+        <article data-test="test_demoSong_when_opened_then_all_four_voices_have_distinct_finite_audio">
+          <h2>示範四部訊號</h2>
+          <dl>
+            <dt>Arrange</dt><dd>載入合成暖聲練習。</dd>
+            <dt>Act</dt><dd>檢查聲部名稱、音訊長度與過零次數。</dd>
+            <dt>Assert</dt><dd>各軌 36 秒，有聲且音高有別，樣本不超出振幅範圍。</dd>
+          </dl>
+        </article>
+      </section>
+    </section>
+  </main>
+  <template id="source">
+    <details>
+      <summary><svg aria-hidden="true" viewBox="0 0 18 18"><path d="M5 5l-4 4 4 4m8-8 4 4-4 4M10.5 2l-3 14"/></svg>程式碼</summary>
+      <dl><dt>檔案</dt><dd><code></code></dd><dt>函式</dt><dd><code></code></dd></dl>
+    </details>
+  </template>
+  <script>
+    const nav = document.querySelector('nav')
+    const menu = document.querySelector('#menu')
+    const search = document.querySelector('input')
+    const main = document.querySelector('main')
+    const total = document.querySelector('#total')
+    const source = document.querySelector('#source')
+    const scopes = []
+    let selected
+    let beforeSearch
+
+    function toggleMenu(open) {
+      document.querySelector('aside').classList.toggle('expanded', open)
+      menu.setAttribute('aria-expanded', String(open))
+    }
+    menu.onclick = () => toggleMenu(menu.getAttribute('aria-expanded') !== 'true')
+    document.addEventListener('keydown', event => {
+      if (event.key === 'Escape' && menu.getAttribute('aria-expanded') === 'true') {
+        toggleMenu(false)
+        menu.focus()
+      }
+    })
+
+    function selectScope(item) {
+      selected = item
+      for (const scope of scopes) {
+        scope.content.hidden = scope !== item
+        if (scope === item) scope.button.setAttribute('aria-current', 'true')
+        else scope.button.removeAttribute('aria-current')
+      }
+      if (item) item.group.open = true
+      document.querySelector('#empty').hidden = Boolean(item)
+      window.scrollTo(0, 0)
+    }
+
+    for (const level of document.querySelectorAll('.level')) {
+      const group = document.createElement('details')
+      group.open = true
+      const heading = document.createElement('summary')
+      heading.append(level.dataset.name, document.createElement('small'))
+      group.append(heading)
+      nav.append(group)
+
+      for (const content of level.querySelectorAll('.scope')) {
+        const button = document.createElement('button')
+        button.append(content.dataset.name, document.createElement('small'))
+        group.append(button)
+        const path = document.createElement('p')
+        path.className = 'path'
+        const name = document.createElement('span')
+        name.textContent = level.dataset.name
+        path.append(name, content.dataset.name)
+        content.prepend(path)
+
+        const tests = [...content.querySelectorAll('article')].map(article => {
+          const count = Number(article.dataset.count || 1)
+          const file = article.dataset.file || content.dataset.file
+          const text = [level.dataset.name, content.dataset.name, ...Array.from(article.querySelectorAll("h2, dd"), el => el.textContent), file, article.dataset.test].join(' ').toLowerCase()
+          if (count > 1) {
+            const label = document.createElement('small')
+            label.textContent = count + ' 個案例'
+            article.querySelector('h2').append(label)
+          }
+          const refs = source.content.cloneNode(true)
+          const [filename, fn] = refs.querySelectorAll('code')
+          filename.textContent = file
+          fn.textContent = article.dataset.test
+          refs.querySelector('summary').setAttribute('aria-label', article.querySelector('h2').textContent + '的程式碼')
+          article.append(refs)
+          return { article, count, text }
+        })
+        const item = { content, button, group, tests }
+        scopes.push(item)
+        button.onclick = () => {
+          selectScope(item)
+          toggleMenu(false)
+          if (menu.offsetWidth) main.focus({ preventScroll: true })
+        }
+      }
+    }
+
+    function filterTests() {
+      const query = search.value.trim().toLowerCase()
+      if (query && !beforeSearch) beforeSearch = selected
+      let cases = 0
+      let functions = 0
+      const counts = new Map()
+      for (const { button, group, tests } of scopes) {
+        let matches = 0
+        for (const { article, count, text } of tests) {
+          article.hidden = !text.includes(query)
+          if (article.hidden) continue
+          matches += count
+          functions++
+        }
+        cases += matches
+        button.hidden = !matches
+        button.querySelector('small').textContent = matches
+        counts.set(group, (counts.get(group) || 0) + matches)
+      }
+      for (const [group, count] of counts) {
+        group.hidden = !count
+        group.querySelector('small').textContent = count
+        if (query && count) group.open = true
+      }
+      total.textContent = (query ? '找到 ' : '') + cases + ' 個案例 · ' + functions + ' 個測試函式'
+      const preferred = query ? selected : beforeSearch
+      selectScope(preferred && !preferred.button.hidden ? preferred : scopes.find(item => !item.button.hidden))
+      if (!query) beforeSearch = null
+    }
+    search.addEventListener('input', filterTests)
+    filterTests()
+  </script>
+</body>
+</html>
