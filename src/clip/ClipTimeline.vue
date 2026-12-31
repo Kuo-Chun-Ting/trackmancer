@@ -234,20 +234,20 @@ function edit(event: Event, side: Side): void {
 .clip-times, .timeline { position: relative; margin-inline: 12px; font-variant-numeric: tabular-nums; }
 .clip-times { display: flex; align-items: center; margin-block: 16px 8px; height: 28px; font-size: 13px; color: var(--label-2); }
 input, .clip-times span, .hint { position: absolute; transform: translateX(-50%); }
-input, button { min-height: 0; border-radius: 0; transition: none; border: none; background: transparent; padding: 0; font: inherit; }
+input, button { width: auto; height: auto; min-height: 0; border-radius: 0; transition: none; border: none; background: transparent; padding: 0; font: inherit; }
 input { font-variant-numeric: tabular-nums; text-align: center; font-weight: 550; width: 52px; height: 28px; border-radius: 8px; color: var(--label); }
 input:enabled:is(:hover,:focus) { background: var(--fill); }
 input:disabled { color: var(--label-2); }
 button:active { transform: none; }
 button.playhead:active { transform: translateX(-50%); }
 button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
-.timeline { margin-block: 0; outline: none; --rail: light-dark(#2276d5,#5daeff); --held: light-dark(#0855a9,#90caff); height: 38px; background: light-dark(#f0f1f4,#363639); border-radius: 5px; user-select: none; touch-action: none; cursor: crosshair; }
+.timeline { margin-block: 0; outline: none; --rail: #efc253; --held: #ffe292; height: 38px; background: #111316; border-radius: 5px; user-select: none; touch-action: none; cursor: crosshair; }
 .timeline::before { content: ''; position: absolute; inset: 50% 0 auto; height: 1px; background: var(--label-3); opacity: .28; }
 .selected { position: absolute; inset-block: 0; background: var(--accent-tint); border-block: 2px solid var(--rail); cursor: grab; }
 .move { position: absolute; inset-inline: 0; top: -7px; height: 13px; z-index: 2; cursor: grab; }
 .move.lower { top: auto; bottom: -7px; }
 [data-side] { position: absolute; width: 12px; inset-block: -2px; z-index: 3; cursor: ew-resize; background: var(--rail); }
-[data-side]::after { content: ''; display: block; margin: auto; width: 2px; height: 15px; background: light-dark(white,#152b44); border-radius: 2px; }
+[data-side]::after { content: ''; display: block; margin: auto; width: 2px; height: 15px; background: #54421d; border-radius: 2px; }
 [data-side=start] { right: 100%; border-radius: 6px 0 0 6px; }
 [data-side=end] { left: 100%; border-radius: 0 6px 6px 0; }
 .playhead { position: absolute; inset-block: 6px; width: 10px; transform: translateX(-50%); cursor: grab; z-index: 1; }

@@ -13,6 +13,7 @@ from vespa import VESPA
 Audio = NDArray[np.float32]
 INPUT_RATE = 44_100
 OUTPUT_RATE = 24_000
+MAX_VOICES = 4
 MAX_TRACK_SECONDS = 1_800
 SEGMENT_SECONDS = 30
 OVERLAP_SECONDS = 3
@@ -35,7 +36,7 @@ def separate(samples: Audio, *, acappella: bool) -> Audio:
     vocals = mono if acappella else _extract_vocals(samples, level)
     if not np.isfinite(vocals).all() or vocals.std() < level * 0.01:
         raise ValueError(NO_VOCALS)
-    voices = _split_voices(vocals, level)
+    voices = _split_voices(vocals, level)[:MAX_VOICES]
     if not acappella and len(voices) < 2:
         # Retain the complete vocal stem even when individual pitches cannot be tracked.
         voices = [vocals]

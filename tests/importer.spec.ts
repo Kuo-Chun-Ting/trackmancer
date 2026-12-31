@@ -69,22 +69,22 @@ test('test_importSong_when_midi_is_corrupt_then_describes_error_in_chinese', asy
 
 test('test_importSong_when_midi_has_too_few_or_many_voices_then_rejects_score', async () => {
   // Arrange
-  const scores = [scoreFile([1]), scoreFile(Array(9).fill(1))]
+  const scores = [scoreFile([1]), scoreFile(Array(5).fill(1))]
 
   // Act & Assert
   for (const file of scores) {
-    await expect(importSong([file])).rejects.toThrow('MIDI 需要 2 至 8 個有音符的聲部')
+    await expect(importSong([file])).rejects.toThrow('MIDI 需要 2 至 4 個有音符的聲部')
   }
 })
 
 test('test_importSong_when_score_exceeds_per_track_or_padded_limit_then_refuses_render', async () => {
   // Arrange
   const longTrack = scoreFile([601, 1])
-  const longAfterPadding = scoreFile([193, 1, 1, 1, 1, 1, 1, 1])
+  const longAfterPadding = scoreFile([385, 1, 1, 1])
 
   // Act & Assert
   await expect(importSong([longTrack])).rejects.toThrow('每軌最長 600 秒')
-  await expect(importSong([longAfterPadding])).rejects.toThrow('每軌最長 192 秒')
+  await expect(importSong([longAfterPadding])).rejects.toThrow('每軌最長 384 秒')
 })
 
 test('test_importSong_when_audio_selection_is_invalid_then_rejects_before_decoding', async () => {
@@ -93,8 +93,8 @@ test('test_importSong_when_audio_selection_is_invalid_then_rejects_before_decodi
   const stub_largeFile = { size: 61 * 1024 ** 2 } as File
 
   // Act & Assert
-  await expect(importSong([file])).rejects.toThrow('2 至 8 個聲部音檔')
-  await expect(importSong(Array(9).fill(file))).rejects.toThrow('2 至 8 個聲部音檔')
+  await expect(importSong([file])).rejects.toThrow('2 至 4 個聲部音檔')
+  await expect(importSong(Array(5).fill(file))).rejects.toThrow('2 至 4 個聲部音檔')
   await expect(importSong([file, new File([], '合唱.mid')])).rejects.toThrow('單獨選取')
   await expect(importSong([stub_largeFile, stub_largeFile])).rejects.toThrow('120 MiB')
 })

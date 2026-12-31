@@ -42,11 +42,13 @@ def test_practice_when_exporting_locally_then_never_publishes_without_opt_in() -
         unconfigured = client.post(url + '&publish=true', headers=headers, content=data)
         wrong_origin = client.post(url, headers={**headers, 'Origin': 'https://example.test'}, content=data)
         oversized = client.post(url, headers={**headers, 'Content-Length': '200000000'}, content=data)
+        too_many = client.post(url.replace('count=3', 'count=6'), headers=headers,
+                               content=practice_tracks(6, 1).tobytes())
 
     # Assert
     assert local.status_code == 200 and 'id="practice"' in local.text
     assert unconfigured.status_code == wrong_origin.status_code == 403
-    assert oversized.status_code == 413
+    assert oversized.status_code == too_many.status_code == 413
     mock_publish.assert_not_called()
 
 

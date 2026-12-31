@@ -1,90 +1,154 @@
-import type { Song } from './song'
-import { mixGains, type Part } from './mix'
-import { get, initIcons, setIcon } from './ui'
+import './mixExtras.css'
+import { createElement, Headphones, RotateCcw, X } from 'lucide'
+import type { Channel } from './audio'
+import { mixGains } from './mix'
+import { get } from './ui'
 
-const voices = ['Soprano', 'Alto', 'Tenor', 'Bass']
-const mixer = get('#mixer')
-const template = get<HTMLTemplateElement>('#strip')
-
-export function createMixer(names: string[], kind: Song['kind'], apply: (gains: number[]) => void): number[] {
-  const demo = kind === 'demo' || kind === 'score'
-  const group = get<HTMLInputElement>('#vocalLevel')
-  get('#vocalGroup').hidden = kind !== 'separated' || names.length < 3
-  group.value = '100'
-  group.oninput = update
-  const parts: Part[] = names.map(() => ({ volume: 80, muted: false }))
+export function createMixer(remix: () => void) {
+  const trigger = get<HTMLButtonElement>('#mixTools')
+  const panel = createPanel(trigger)
+  const volume = get<HTMLInputElement>('#vocalLevel')
+  const percent = get<HTMLOutputElement>('#vocalPercent')
+  const summary = get('#soloStatus')
+  const all = get<HTMLButtonElement>('#soloAll')
+  const reset = get<HTMLButtonElement>('#reset')
+  let channels: Channel[] = []
   let solo: number | null = null
+  let choices: HTMLButtonElement[] = []
+  let demo = false
 
-  function update(): void {
-    showGroupLevel()
-    parts.forEach((part, i) => showLevel(rows[i], part, solo === i, solo !== null && solo !== i))
-    apply(mixGains(parts, solo, group.valueAsNumber))
-  }
-
-  function showGroupLevel(): void {
-    const value = group.value + '%'
-    get('#vocalPercent').textContent = value
-    group.style.setProperty('--value', value)
-    group.setAttribute('aria-valuetext', value)
-  }
-
-  const rows = names.map((name, index) => {
-    const row = template.content.firstElementChild!.cloneNode(true) as HTMLElement
-    const part = parts[index]
-    populateRow(row, name, index, demo)
-    const fader = get<HTMLInputElement>('input', row)
-    fader.oninput = () => {
-      part.volume = fader.valueAsNumber
-      part.muted = false
-      update()
-    }
-    get('.mute', row).onclick = () => {
-      part.muted = !part.muted
-      update()
-    }
-    get('.solo', row).onclick = () => {
-      solo = solo === index ? null : index
-      update()
-    }
-    return row
-  })
-
-  mixer.replaceChildren(...rows)
-  showGroupLevel()
-  get('#reset').onclick = () => {
-    parts.forEach(part => { part.volume = 80; part.muted = false })
-    group.value = '100'
+  function load(parts: Channel[], isDemo: boolean): void {
+    channels = parts
     solo = null
-    update()
+    demo = isDemo
+    volume.value = '100'
+    get('#vocalGroup').hidden = parts[0].id !== 0 || parts.length < 3
+    choices = parts.map((channel, index) => {
+      const button = soloButton(channel, channel.id)
+      button.className = 'solo'
+      button.onclick = () => choose(solo === index ? null : index)
+      return button
+    })
+    all.parentElement!.replaceChildren(all, ...choices)
   }
-  parts.forEach((part, i) => showLevel(rows[i], part, false, false))
-  return mixGains(parts, solo)
+
+  all.onclick = () => choose(null)
+  volume.oninput = remix
+  reset.onclick = resetMix
+
+  function choose(next: number | null): void {
+    solo = next
+    remix()
+  }
+
+  function resetMix(): void {
+    for (const channel of channels) channel.volume = channel.lastVolume = channel.defaultVolume
+    volume.value = '100'
+    choose(null)
+  }
+
+  function apply(): number[] {
+    const vocals = volume.valueAsNumber / 100
+    const backing = channels[0].id === 0 ? 0 : -1
+    const parts = channels.map(c => ({volume: c.volume, muted: !c.volume}))
+    const gains = mixGains(parts, solo, volume.valueAsNumber, backing)
+    channels.forEach((channel, i) => {
+      // Animation uses the local gain before headroom, independent of track count.
+      channel.gain = gains[i] * channels.length
+      choices[i].setAttribute('aria-pressed', String(i === solo))
+      const row = document.getElementById('mute' + channel.id)?.parentElement
+      row?.classList.toggle('soloed', i === solo)
+      row?.classList.toggle('excluded', (solo !== null && i !== solo) || (i !== backing && !vocals))
+    })
+    all.setAttribute('aria-pressed', String(solo === null))
+    percent.value = volume.value + '%'
+    volume.setAttribute('aria-valuetext', percent.value)
+    volume.parentElement!.style.setProperty('--gain', String(vocals))
+    const status = describeMix(solo, channels, percent.value)
+    summary.textContent = status
+    trigger.setAttribute('aria-description', status)
+    trigger.classList.toggle('mixActive', solo !== null || vocals < 1)
+    reset.disabled = solo === null && vocals === 1 && channels.every(c => c.volume === c.defaultVolume)
+    // The demonstration stems have already been mastered as a set.
+    return demo ? channels.map(c => c.gain) : gains
+  }
+
+  return { load, apply }
 }
 
-function populateRow(row: HTMLElement, name: string, i: number, demo: boolean): void {
-  initIcons(row)
-  const caption = get('h3', row)
-  caption.textContent = name
-  caption.title = name
-  get('.badge', row).textContent = demo ? voices[i][0] : String(i + 1)
-  get('small', row).textContent = demo ? voices[i] : 'Track ' + String(i + 1).padStart(2, '0')
-  get('input', row).setAttribute('aria-label', name + '音量')
-  const mute = get('.mute', row)
-  mute.setAttribute('aria-label', name + '靜音')
-  mute.title = '靜音或解除靜音'
-  get('.solo', row).setAttribute('aria-label', name + '獨聽')
+function describeMix(solo: number | null, channels: Channel[], level: string): string {
+  if (solo === null) return level === '0%' ? '已關閉全部人聲' : '保留各軌音量'
+  const only = channels[solo].name
+  if (!channels[solo].volume) return only + ' 為靜音'
+  if (!channels[solo].gain) return '全部人聲音量為 0%'
+  return '只聽' + only
 }
 
-function showLevel(row: HTMLElement, part: Part, solo: boolean, excluded: boolean): void {
-  const fader = get<HTMLInputElement>('input', row)
-  const mute = get('.mute', row)
-  const value = part.volume + '%'
-  fader.valueAsNumber = part.volume
-  fader.style.setProperty('--value', value)
-  fader.setAttribute('aria-valuetext', value)
-  get('output', row).textContent = value
-  row.classList.toggle('quiet', excluded || part.muted)
-  get('.solo', row).setAttribute('aria-pressed', String(solo))
-  mute.setAttribute('aria-pressed', String(part.muted))
-  setIcon(mute, part.muted || !part.volume ? 'muted' : 'volume')
+function soloButton(channel: Channel, i: number): HTMLButtonElement {
+  const button = document.createElement('button')
+  button.id = 'solo' + i
+  button.textContent = channel.label
+  button.setAttribute('aria-label', '獨聽' + channel.name)
+  return button
+}
+
+function createPanel(trigger: HTMLButtonElement): HTMLElement {
+  const panel = document.createElement('section')
+  panel.id = 'mixPanel'
+  panel.popover = 'manual'
+  panel.setAttribute('aria-labelledby', 'mixTitle')
+  panel.innerHTML = `
+    <div class="mixHeading">
+      <h2 id="mixTitle">混音</h2>
+      <button id="reset">重設混音</button>
+      <button id="closeMix" popovertarget="mixPanel" popovertargetaction="hide" aria-label="關閉混音"></button>
+    </div>
+    <div id="vocalGroup">
+    <div class="mixHeading">
+      <label for="vocalLevel">全部人聲音量</label>
+      <output id="vocalPercent" for="vocalLevel"></output>
+    </div>
+    <div class="track"><input id="vocalLevel" type="range" min="0" max="100" step="1" value="100"></div></div>
+    <div class="mixHeading">
+      <span id="soloTitle">獨聽</span>
+      <span id="soloStatus" role="status"></span>
+    </div>
+    <div class="soloOptions" role="group" aria-labelledby="soloTitle">
+      <button id="soloAll" aria-label="聆聽全部聲部">全部</button>
+    </div>`
+  panel.querySelector('#soloTitle')!.prepend(createElement(Headphones))
+  panel.querySelector('#closeMix')!.append(createElement(X))
+  panel.querySelector('#reset')!.prepend(createElement(RotateCcw))
+  document.body.append(panel)
+  trigger.popoverTargetElement = panel
+  trigger.setAttribute('aria-controls', panel.id)
+  trigger.setAttribute('aria-expanded', 'false')
+  const align = (): void => {
+    const rect = trigger.getBoundingClientRect()
+    const mobile = document.body.dataset.controls === 'horizontal'
+    const y = mobile ? Math.min(document.getElementById('booth')!.getBoundingClientRect().bottom + 6, innerHeight - 264) : rect.bottom + 6
+    panel.style.top = Math.max(rect.bottom + 3, y) + 'px'
+    panel.style.right = mobile ? Math.max(10,(innerWidth - 330) / 2)+'px' : '0px'
+  }
+  panel.addEventListener('beforetoggle', event => {
+    const opening = (event as ToggleEvent).newState === 'open'
+    trigger.setAttribute('aria-expanded', String(opening))
+    if (opening) align()
+  })
+  document.addEventListener('pointerdown', event => {
+    if (!panel.matches(':popover-open') || !(event.target instanceof Element)) return
+    if (event.target.closest('#mixPanel,#mixTools')) return
+    if (document.body.dataset.controls === 'desk' && event.target.closest('#mixer,#transport')) return
+    panel.hidePopover()
+  })
+  document.addEventListener('keydown', event => {
+    if (event.key === 'Escape' && panel.matches(':popover-open')) {
+      panel.hidePopover()
+      trigger.focus()
+    }
+  })
+  window.addEventListener('resize', () => {
+    if (panel.matches(':popover-open')) align()
+  })
+  return panel
 }

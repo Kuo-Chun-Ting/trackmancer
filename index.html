@@ -1,229 +1,108 @@
 <!doctype html>
 <html lang="zh-Hant">
 <head>
-  <meta charset="UTF-8">
-  <meta name="referrer" content="no-referrer">
-  <meta name="viewport" content="width=device-width,initial-scale=1">
-  <meta name="theme-color" content="#f7f7fa">
-  <title>Trackmancer · 合唱練習室</title>
+<meta charset="utf-8">
+<meta name="referrer" content="no-referrer">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#141518">
+<title>trackmancer</title>
+<link rel="icon" href="data:,">
 </head>
 <body>
+<main>
   <header>
-    <div class="wrap bar">
-      <div class="brand">
-        <svg width="39" height="36" viewBox="0 0 39 36" fill="none" aria-hidden="true">
-          <path d="M4 16v6m7-14v20m7-24v28m7-21v14m7-12v6" stroke="currentColor" stroke-width="4.8" stroke-linecap="round" transform="skewX(-9) translate(3)"/>
-        </svg>
-        Trackmancer
-      </div>
-      <nav>
-        <button id="help" aria-label="使用說明" data-icon="help"><span>使用說明</span></button>
-        <button id="import" data-icon="plus">加入歌曲</button>
-      </nav>
+    <h1><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M3 13v6m6-11v16m7-20v24m7-18v12m6-9v6"/></svg>trackmancer</h1>
+    <button id="import" class="barAction" title="加入歌曲" aria-label="加入歌曲" data-action="add">加入歌曲</button>
+    <span class="song" id="title"></span>
+    <button id="reselectClip" hidden class="barAction" data-action="cut" aria-label="重新選取片段"><span>重新選段</span></button>
+    <div id="counts" class="counts" role="group" aria-label="聲部數">
+      <span id="ensemble"></span>
     </div>
+    <button id="mixTools" class="barAction" aria-label="混音" title="混音與獨聽" data-action="mix"></button>
+    <button id="share" class="barAction" aria-label="分享與匯出" title="分享與匯出" data-action="share"></button>
+    <button id="help" class="barAction" aria-label="使用說明" title="使用說明" data-action="help"></button>
+    <button id="full" title="全螢幕" aria-label="全螢幕"></button>
   </header>
-  <main class="wrap">
-    <div class="editionBar">
-      <strong id="edition"></strong>
-      <a id="original" href="#song=practice" hidden>回到原練習曲</a>
-      <a id="goLocal" href="http://localhost:8765/" target="_blank" rel="noreferrer" hidden>開啟本機練習室 ↗</a>
+  <section id="booth" aria-label="錄音室">
+    <canvas id="stage" tabindex="0" aria-label="錄音室視角。拖曳或用方向鍵移動鏡頭，按 Esc 回正。"></canvas>
+    <div class="glass"></div>
+    <div id="marks" role="group" aria-label="座位狀態"></div>
+    <div id="status" role="status">載入錄音室…</div>
+  </section>
+  <nav id="view" aria-label="錄音室鏡頭">
+    <div class="guide">
+      <span id="kind"></span><span id="estimate" hidden>聲部可能混有其他人聲</span>
+      <output id="notice" role="status"></output>
+      <span id="hint">拖曳移動鏡頭</span>
     </div>
-    <p id="fileHelp" hidden>重新整理會讀取這份檔案。若本機版打不開，請雙擊「啟動練習室.command」。</p>
-    <section class="discovery" aria-label="選歌">
-      <form id="finder" role="search">
-        <label data-icon="search">
-          <input id="search" type="search" placeholder="搜尋歌曲或貼上 YouTube 連結" aria-label="搜尋曲庫" autocomplete="off">
+    <button id="home" title="回到正面" aria-label="回到正面"></button>
+    <button id="replay" aria-label="重播進場" title="重播進場"></button>
+  </nav>
+  <section id="mixer" aria-label="音量控制"></section>
+  <footer id="transport" aria-label="練習播放器">
+    <div class="line">
+      <time id="elapsed">0:00</time>
+      <div id="rail">
+        <canvas id="wave" aria-hidden="true"></canvas>
+        <span id="region"></span><span id="pointA" aria-hidden="true" hidden></span><span id="pointB" aria-hidden="true" hidden></span>
+        <div class="head"></div>
+        <input type="range" id="position" min="0" max="32" step=".01" value="0" aria-label="播放進度">
+      </div>
+      <time id="duration">0:32</time>
+    </div>
+    <div class="transport">
+      <div id="loop" class="loop" role="group" aria-label="A/B 循環">
+        <span id="loopSign" class="wide" aria-hidden="true" title="A/B 循環"></span>
+        <button id="markA" title="將目前位置設為循環起點" aria-label="設定循環起點">A</button>
+        <button id="markB" title="將目前位置設為循環終點" aria-label="設定循環終點" disabled>B</button>
+        <button id="clearLoop" title="清除 A-B 循環" aria-label="清除 A-B 循環" disabled></button>
+      </div>
+      <div class="playback">
+        <button id="back" title="倒退 5 秒" aria-label="倒退 5 秒"><small>5</small></button>
+        <button id="play" title="播放" aria-label="播放" disabled></button>
+        <button id="stop" aria-label="停止" title="停止並回到開頭"></button>
+        <button id="forward" title="前進 5 秒" aria-label="前進 5 秒"><small>5</small></button>
+      </div>
+      <div class="speed" role="group" aria-label="播放速度">
+        <button class="wide" id="resetRate" aria-label="恢復原速" title="恢復原速" disabled></button>
+        <button class="wide" id="slower" aria-label="放慢" title="放慢一檔"></button>
+        <label class="choice tempo" title="播放速度">
+        <select id="speed" aria-label="播放速度">
+          <option value="0.5">0.5×</option><option value="0.65">0.65×</option>
+          <option value="0.75">0.75×</option><option value="0.85">0.85×</option>
+          <option selected value="1">1.0×</option><option value="1.15">1.15×</option><option value="1.25">1.25×</option><option value="1.5">1.5×</option>
+        </select>
         </label>
-        <div id="matches" hidden></div>
-      </form>
-      <button id="startVideo" data-icon="play" hidden>YouTube 選段錄音</button>
-    </section>
-    <p id="searchStatus" role="status"></p>
-    <section id="welcome" class="player" hidden>
-      <img class="cover" src="/src/cover.svg" alt="">
-      <div>
-        <h2>想練哪一首？</h2>
-        <p id="welcomeText">選擇分軌錄音或 MIDI 來練唱。要從完整歌曲分離人聲，請使用本機版。</p>
-        <button id="startSong" data-icon="upload">匯入檔案</button>
+        <button class="wide" id="faster" aria-label="加快" title="加快一檔"></button>
       </div>
-    </section>
-    <div id="workbench" hidden>
-    <section class="player" aria-label="播放器">
-      <img class="cover" src="/src/cover.svg" alt="">
-      <div class="deck">
-        <div class="song">
-          <h1 id="title"></h1>
-          <span id="kind"></span>
-          <button id="copy" aria-label="複製練習連結" title="複製練習連結" data-icon="link" hidden></button>
-        </div>
-        <div class="timeline">
-          <div class="wave">
-            <canvas aria-hidden="true"></canvas>
-            <div id="region" hidden></div><div id="needle"></div>
-            <input id="position" type="range" aria-label="播放進度" min="0" step="0.01" value="0">
-          </div>
-          <div class="times"><time id="elapsed">0:00</time><time id="duration"></time></div>
-        </div>
-        <div class="transport">
-          <label class="speed" data-icon="speed">
-            <span id="speedText">1×</span>
-            <select id="speed" aria-label="播放速度">
-              <option value="0.5">0.5×</option><option value="0.65">0.65×</option>
-              <option value="0.75">0.75×</option><option value="0.85">0.85×</option>
-              <option value="1" selected>1×</option><option value="1.15">1.15×</option>
-              <option value="1.25">1.25×</option>
-            </select>
-          </label>
-          <div class="playback">
-            <button id="back" data-icon="back" aria-label="倒退 5 秒" title="倒退 5 秒"></button>
-            <button id="play" data-icon="play" aria-label="播放"></button>
-            <button id="forward" data-icon="forward" aria-label="前進 5 秒" title="前進 5 秒"></button>
-          </div>
-          <button id="loop" aria-pressed="false" data-icon="loop"><span>A–B 循環</span></button>
-        </div>
-      </div>
-      <div id="loopEditor" hidden>
-        <button id="markA">設起點 A</button><button id="markB">設終點 B</button>
-        <button id="clearLoop" data-icon="close">清除</button>
-        <span id="hint" role="status"></span>
-      </div>
-    </section>
-    <p id="estimate" hidden>人聲軌數不一定等於演唱人數。各軌可能串音，最後一軌也可能留有人聲。</p>
-    <div id="sharing" hidden>
-      <button id="reselectClip" hidden>重新選取片段</button>
-      <button id="export" data-icon="download">匯出練習網頁</button>
-      <button id="publish" data-icon="link" hidden>建立分享連結</button>
-      <small>網頁包含曲名和所有聲部，請先確認有權分享。</small>
-      <p id="shareStatus" role="status"></p>
     </div>
-    <div class="mixHead">
-      <h2>聲部混音</h2>
-      <button id="reset" data-icon="reset">重設混音</button>
-    </div>
-    <div id="vocalGroup" class="level" hidden>
-      <label for="vocalLevel">已分出的人聲</label>
-      <input id="vocalLevel" type="range" min="0" max="100" value="100">
-      <span id="vocalPercent">100%</span>
-    </div>
-    <section id="mixer" aria-label="聲部混音"></section>
-    <template id="strip">
-      <div class="strip">
-        <div class="part">
-          <span class="badge"></span><div class="caption"><h3></h3><small lang="en"></small></div>
-        </div>
-        <div class="level">
-          <input type="range" min="0" max="100" step="1">
-          <output></output>
-        </div>
-        <div class="actions">
-          <button class="mute" data-icon="volume" aria-pressed="false"></button>
-          <button class="solo" data-icon="phones" aria-pressed="false">獨聽</button>
-        </div>
-      </div>
-    </template>
-    <p class="tip" data-icon="bulb">先獨聽自己的聲部，再將它靜音，跟著其他聲部試唱。</p>
-    </div>
-  </main>
-  <dialog id="library" aria-labelledby="libTitle">
-    <button class="close" aria-label="關閉" data-icon="close"></button>
-    <h2 id="libTitle">加入歌曲</h2>
-    <div id="options">
-      <div id="youtubeEditor" hidden></div>
-      <fieldset id="clip" hidden>
-        <div id="handoff" hidden>
-          <a id="clipStudio" target="_blank" rel="noreferrer">在本機版開啟影片並選段 ↗</a>
-          <p>若打不開，請先雙擊「啟動練習室.command」，再點一次上方連結。</p>
-        </div>
-        <div id="videoTools">
-          <button id="showVideo" type="button" data-icon="play" aria-controls="clipVideo"><span>預覽 YouTube</span></button>
-          <a id="openVideo" target="_blank" rel="noreferrer">到 YouTube 開啟 ↗</a>
-        </div>
-        <div id="clipVideo"></div>
-        <div class="clipModes" role="group" aria-label="練習範圍">
-          <button id="clipWhole" aria-pressed="true">整首</button>
-          <button id="clipPart" aria-pressed="false">選一段</button>
-        </div>
-        <div id="clipTimes" hidden>
-          <label>起點<input id="clipStart" autocomplete="off" maxlength="12" placeholder="0:00"></label>
-          <label>終點<input id="clipEnd" autocomplete="off" maxlength="12" placeholder="0:30"></label>
-          <span id="clipLength"></span>
-        </div>
-        <p id="clipNote"></p>
-        <div id="clipSource">
-          <button id="clipPicker">選擇錄音或影片</button>
-          <input id="clipFile" type="file" accept="audio/*,video/mp4,video/quicktime,.mp4,.mov,.m4a,.wav,.mp3,.webm,.flac" hidden>
-          <span id="clipName" role="status"></span>
-        </div>
-        <button id="rememberClip" hidden></button>
-        <span id="savedStatus" role="status"></span>
-        <div id="clipAudio" hidden>
-          <div id="clipWave">
-            <canvas aria-hidden="true"></canvas>
-            <div id="clipRegion"></div>
-            <input type="range" min="0" step="0.1" id="clipFrom" aria-label="調整選段起點">
-            <input type="range" min="0" step="0.1" id="clipTo" aria-label="調整選段終點">
-          </div>
-          <div class="clipActions">
-            <button id="listenClip">試聽錄音</button>
-            <button id="clipEarlier" aria-label="整段提前五秒">−5 秒</button>
-            <button id="clipLater" aria-label="整段延後五秒">+5 秒</button>
-          </div>
-        </div>
-        <p id="clipWarning" role="alert"></p>
-      </fieldset>
-      <label class="choice" id="voiceMode" hidden><input type="checkbox" id="acappella">清唱，沒有樂器伴奏</label>
-      <button id="clipSubmit" disabled>分離聲部</button>
-      <div id="live" hidden>
-        <p id="intro">選一首完整歌曲，或直接錄下自己的歌聲。這台電腦會自動分離人聲。只有確認建立分享連結時，才會上傳練習網頁。</p>
-        <p id="micNote" hidden></p>
-        <div class="recordControls">
-          <button id="record" data-icon="mic"><span>錄下歌聲</span></button>
-          <button id="discard" hidden>放棄</button>
-        </div>
-        <p id="recordState" role="status"></p>
-      </div>
-      <div id="regular">
-      <button id="youtubeStart" hidden>YouTube 選段錄音</button>
-      <div id="offline">
-        <p>要從一首完整的歌或現場錄音分離聲部，請啟動本機版。</p>
-      </div>
-      <button id="picker" data-icon="upload">選擇檔案</button>
-      <button id="trimLocal">先選段再處理</button>
-      <input hidden type="file" id="files" accept="audio/*,.mp4,.mov,.mid,.midi,.wav,.mp3,.m4a,.aac,.ogg,.flac,.webm" multiple>
-      <p id="formats">支援 2 至 8 個起點相同的分軌音檔，或一份含 2 至 8 個聲部的 MIDI。</p>
-      <details id="examples">
-        <summary>合成導唱練習（無真人演唱）</summary>
-        <fieldset id="shortcuts">
-          <button class="plain" id="demo">晨光暖聲練習</button>
-        </fieldset>
-      </details>
-      </div>
-      <p id="experimental" hidden>自動分離為非商用實驗功能。支援獨唱與合唱，最多分出五條人聲軌。齊唱或多人疊唱可能分不開。請使用有權處理的錄音。</p>
-    </div>
-    <p id="progress" role="status"></p>
-    <p id="problem" role="alert"></p>
-    <button id="cancel" hidden>取消等待</button>
-  </dialog>
-  <dialog id="guide" aria-labelledby="guideTitle">
-    <button class="close" aria-label="關閉" data-icon="close"></button>
-    <h2 id="guideTitle">使用說明</h2>
-    <h3>從曲庫開始</h3>
-    <p>本機版可在電腦版 Chrome 貼上獲准錄製及處理的 YouTube 連結，按 Enter 開啟影片。選整首或拖曳藍色邊界，點時間軸試聽。按紅鍵後，分享這個練習室分頁並勾選音訊。錄完會自動分離。離線檔可將影片連結帶到本機版，或剪輯自己的錄音。合成導唱收在「加入歌曲」裡，也可以搜尋曲名。</p>
-    <h3>先聽，再跟唱</h3>
-    <p>按「獨聽」只聽一部，再按一次回到合唱。可分別拖動多個推桿，或按喇叭靜音並保留音量。音量設為 0 時，即使獨聽也沒有聲音。</p>
-    <h3>反覆練習一句</h3>
-    <p>點波形跳到起點，開啟「A–B 循環」，設定 A，再移到結尾設定 B。按「清除」恢復整首播放。左側倍速可放慢播放，保留音高。</p>
-    <h3>鍵盤操作</h3>
-    <p>空白鍵播放或暫停。用 Tab 移到推桿或波形，以方向鍵調整，Home 和 End 可跳到兩端。</p>
-    <h3>檔案與裝置</h3>
-    <p>每批上限 120 MiB，每軌最長 10 分鐘。以最長秒數乘上總軌數，分軌和 MIDI 上限為 1,536，自動分離含伴奏上限為 1,800。本機版可選擇讓瀏覽器記住對應影片的檔案，下次貼上連結就會載入。若要刪除，貼上同一連結後按「移除此瀏覽器的副本」。</p>
-    <details><summary>導唱譜本與分離模型</summary>
-      <p>Open Hymnal 公版譜轉錄。奇異恩典為 Excell 1900 年編曲，平安夜取自 1908 年 Concordia Kinderchöre，齊來崇拜取自 1916 年 A Hymnal。</p>
-      <p>本機服務使用 Demucs、Junst 的 <a href="https://github.com/Junst/VESPA">VESPA</a> 和 <a href="https://github.com/Junst/M0TET">M0TET</a>。後兩者權重由 solbon1212 提供，依 <a href="https://creativecommons.org/licenses/by-nc/4.0/">CC BY-NC 4.0</a> 使用，限非商業用途。</p>
-    </details>
-    <details><summary>開源套件與授權</summary><pre id="licenses"></pre></details>
-  </dialog>
-  <div id="notice" role="alert" hidden></div>
-  <script type="module" src="/src/main.ts"></script>
+  </footer>
+</main>
+
+<!-- TRACKMANCER_LIBRARY -->
+<dialog class="info" id="shareDialog" aria-labelledby="shareHeading">
+  <form method="dialog"><h2 id="shareHeading">分享與匯出</h2><button aria-label="關閉" data-icon="close"></button></form>
+  <p id="shareTitle"></p>
+  <div id="sharing" hidden>
+    <button id="export" data-icon="download">匯出練習網頁</button>
+    <button id="publish" data-icon="link" hidden>建立分享連結</button>
+  </div>
+  <button id="copy" data-icon="link" hidden>複製練習連結</button>
+  <p id="shareStatus" role="status"></p>
+  <p id="noExport">在本機版分離歌曲後，就能匯出離線練習網頁。</p>
+</dialog>
+<dialog class="info" id="guide" aria-labelledby="guideHeading">
+  <form method="dialog"><h2 id="guideHeading">使用說明</h2><button aria-label="關閉" data-icon="close"></button></form>
+  <p><strong id="edition"></strong>　<a id="original" href="#song=practice" hidden>回到原練習曲</a></p>
+  <h3>播放與選段</h3>
+  <p>按空白鍵播放或暫停。按 A 設起點，再按 B 循環播放。按 × 清除循環。停止鍵會回到起點。</p>
+  <h3>調整聲部</h3>
+  <p>拖曳推桿調整音量，按編號靜音或恢復。打開「混音」可獨聽或重設音量。編號代表音軌，同一軌可能包含不同歌手。</p>
+  <p>自動分離為非商用實驗功能。請使用有權處理的錄音。</p>
+  <p>示範曲 <a href="https://freesound.org/people/f-r-a-g-i-l-e/packs/37942/" target="_blank" rel="noopener">How Long Choir</a> 由 f-r-a-g-i-l-e 錄製，採 CC0 1.0 授權。伴奏為四軌背景人聲。</p>
+  <details><summary>開源授權</summary><pre id="licenses"></pre></details>
+</dialog>
+<p id="searchStatus" role="status"></p>
+<script type="module" src="/src/main.ts"></script>
 </body>
 </html>

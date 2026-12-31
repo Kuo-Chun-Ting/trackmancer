@@ -1,16 +1,17 @@
+import { chromiumStudio } from './tests/browser'
 import { defineConfig } from '@playwright/test'
 
 export default defineConfig({
   testDir: 'tests',
-  workers: 2,
+  workers: 1,
   projects: [
     { name: 'unit', testMatch: /(?:mix|importer|catalog|capture|clip)\.spec\.ts/ },
     { name: 'audio', testMatch: /audio\.spec\.ts/ },
-    { name: 'desktop', testMatch: /app\.spec\.ts/, use: { browserName: 'chromium' } },
+    { name: 'desktop', testMatch: /(app|desk)\.spec\.ts/, use: { browserName: 'chromium', ...chromiumStudio } },
     ...(['webkit', 'chromium'] as const).map(browserName => ({
       name: 'mobile-' + browserName,
       testMatch: browserName === 'chromium' ? /(app|touch)\.spec\.ts/ : /app\.spec\.ts/,
-      use: { browserName, isMobile: true, hasTouch: true, viewport: { width: 375, height: 812 } }
+      use: { browserName, ...(browserName === 'chromium' ? chromiumStudio : {}), isMobile: true, hasTouch: true, viewport: { width: 375, height: 812 } }
     }))
   ]
 })

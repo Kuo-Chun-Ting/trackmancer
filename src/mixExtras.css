@@ -1,0 +1,68 @@
+#mixTools {position:relative}
+#mixTools.mixActive::after {
+  content:"";position:absolute;right:3px;top:3px;width:7px;height:7px;border-radius:50%;
+  background:var(--highlight);box-shadow:0 0 0 2px #191a1c;pointer-events:none
+}
+#mixTools[aria-expanded=true] {color:var(--ink);background:#35363c}
+#mixPanel {
+  position:fixed;inset:auto;margin:0;width:min(330px,calc(100vw - 20px));max-height:calc(100dvh - 90px);
+  padding:12px 17px 18px;overflow:auto;overscroll-behavior:contain;
+  border:1px solid #515259;border-radius:12px;background:#202125;color:var(--ink);
+  box-shadow:inset 0 1px #ffffff0b,0 12px 40px #06070aa6,0 2px 6px #08090a59;
+  font-size:14px;line-height:1.4;font-weight:530
+}
+#mixPanel .mixHeading, #soloTitle {display:flex;align-items:center;gap:7px}
+#mixPanel .mixHeading:first-child {
+  margin-bottom:15px;padding-bottom:10px;border-bottom:1px solid #ffffff19
+}
+#mixPanel h2 {font-size:16px;font-weight:630;margin:0}
+#mixPanel button {width:auto;font-size:13px;height:32px;gap:6px}
+#mixPanel svg {width:16px;height:16px}
+#mixPanel #reset {margin-left:auto;padding:0 7px;color:#dfdbd2}
+#mixPanel #reset svg {width:14px;height:14px}
+#mixPanel #closeMix {width:32px;margin-right:-6px;color:#b4b4bb}
+#mixPanel #closeMix svg {width:19px;height:19px}
+#mixPanel #vocalPercent {margin-left:auto;font:600 14px var(--readout);color:#f0e8d6}
+#mixPanel .track {--tone:#d5cebe;--knob:17px;height:39px;margin-bottom:13px}
+#mixPanel .track input {touch-action:none}
+#mixPanel .track::after {height:4px}
+#soloStatus {margin-left:auto;font-size:12px;color:#bebec3}
+#mixPanel .soloOptions {display:flex;gap:5px;margin-top:10px}
+#mixPanel .soloOptions button {
+  flex:1;min-width:0;height:40px;font-weight:650;color:var(--tone,#f5efe5);
+  background:#15161a;border:1px solid #414249;box-shadow:inset 0 2px 3px #0003;
+  border-radius:6px
+}
+#mixPanel .soloOptions button:hover {border-color:var(--tone,#e9e5de)}
+#mixPanel .soloOptions button[aria-pressed=true] {
+  color:#1b1c1e;background:var(--tone,#efe7d7);box-shadow:inset 0 1px #ffffff50,0 2px 3px #0004
+}
+.strip.soloed button, .channel.soloed button {outline:1px solid var(--tone);outline-offset:1px}
+.strip.excluded:not(.linked) button,.strip.excluded:not(.linked) output,
+.channel.excluded:not(.linked) .track,.channel.excluded:not(.linked) .label {opacity:.58}
+@media (max-width:355px) {
+  #mixPanel {padding-inline:12px}
+  #mixPanel .soloOptions {gap:3px}
+}
+
+/* Keep the sightline through the glass clear while adjusting individual voices. */
+[data-controls=desk] #mixPanel:popover-open {
+  inset-inline:0;margin-inline:auto;width:min(95vw,845px);display:flex;align-items:center;
+  gap:12px;height:56px;padding:7px 12px;border-radius:9px
+}
+[data-controls=desk] #mixPanel .mixHeading {display:contents}
+[data-controls=desk] #mixPanel .mixHeading:first-child {margin:0;border:none;padding:0}
+[data-controls=desk] #mixPanel :is(#mixTitle,#soloStatus) {
+  position:absolute;width:1px;height:1px;clip-path:inset(50%);overflow:hidden
+}
+[data-controls=desk] #mixPanel .track {width:114px;min-width:60px;flex:1;margin:0}
+[data-controls=desk] #mixPanel .soloOptions {display:flex;margin:0;flex:2.5}
+[data-controls=desk] #mixPanel .soloOptions button {height:32px;min-width:35px}
+[data-controls=desk] #mixPanel #vocalPercent {margin-left:0;width:40px;text-align:right}
+[data-controls=desk] #mixPanel #soloTitle {border-left:1px solid #ffffff30;padding-left:12px}
+[data-controls=desk] #mixPanel #reset {order:1;margin:0}
+[data-controls=desk] #mixPanel #closeMix {order:2}
+@media (max-width:920px) {
+  [data-controls=desk] #mixPanel:popover-open {gap:7px;font-size:13px;padding-inline:8px}
+  [data-controls=desk] #mixPanel #soloTitle svg {display:none}
+}

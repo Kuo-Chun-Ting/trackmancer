@@ -23,12 +23,13 @@ def practice_tracks(count: int, seconds: int) -> Audio:
     return tracks
 
 
-def main(path: Path) -> None:
+def main(path: Path, *, acappella: bool = False) -> None:
     practice.PLAYER = TEST_PLAYER
-    tracks = practice_tracks(6, 180)
-    page = practice.build_practice('三分鐘</script><b>練習</b>', tracks, acappella=False)
+    tracks = practice_tracks(5, 8 if acappella else 180)
+    title = '四部清唱' if acappella else '三分鐘</script><b>練習</b>'
+    page = practice.build_practice(title, tracks, acappella=acappella)
     path.write_bytes(page)
 
 
 if __name__ == '__main__':
-    main(Path(sys.argv[1]))
+    main(Path(sys.argv[1]), acappella='--acappella' in sys.argv[2:])

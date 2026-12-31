@@ -1,5 +1,5 @@
 import midi from '@tonejs/midi'
-import { RATE, type Song } from './song'
+import { MAX_VOICES, RATE, type Song } from './song'
 import { renderVoice } from './synth'
 
 export { demoSong } from './synth'
@@ -18,8 +18,8 @@ export async function importSong(files: File[], split?: Split): Promise<Song> {
     return importMidi(files[0])
   }
   if (files.length === 1 && split) return split(files[0])
-  if (files.length < 2 || files.length > 8) {
-    throw new Error('請一次選取 2 至 8 個聲部音檔。')
+  if (files.length < 2 || files.length > MAX_VOICES) {
+    throw new Error(`請一次選取 2 至 ${MAX_VOICES} 個聲部音檔。`)
   }
   return importAudio(files)
 }
@@ -61,8 +61,8 @@ async function decodeFile(context: OfflineAudioContext, file: File): Promise<Aud
 async function importMidi(file: File): Promise<Song> {
   const score = await readMidi(file)
   const voices = score.tracks.filter(track => track.notes.some(note => note.duration > 0))
-  if (voices.length < 2 || voices.length > 8) {
-    throw new Error('MIDI 需要 2 至 8 個有音符的聲部。請確認各聲部有各自的音軌或頻道。')
+  if (voices.length < 2 || voices.length > MAX_VOICES) {
+    throw new Error(`MIDI 需要 2 至 ${MAX_VOICES} 個有音符的聲部。請確認各聲部有各自的音軌或頻道。`)
   }
   const frames = Math.ceil(score.duration * RATE)
   checkLength(frames, voices.length)

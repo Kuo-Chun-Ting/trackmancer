@@ -8,6 +8,7 @@ test('test_mixer_when_two_fingers_slide_then_both_parts_change_during_playback',
   await page.goto(pathToFileURL(resolve('.test-dist/index.html')).href)
   await page.locator('#import').tap()
   await page.locator('#files').setInputFiles(vocalTracks())
+  await expect(page.locator('#library')).toBeHidden()
   await expect(page.locator('#mixer input')).toHaveCount(4)
   await page.locator('#play').tap()
   await expect(page.locator('#play')).toHaveAttribute('aria-label', '暫停')
@@ -32,6 +33,6 @@ test('test_mixer_when_two_fingers_slide_then_both_parts_change_during_playback',
   await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
 
   // Assert
-  await expect(page.locator('output')).toHaveText(['30%', '0%', '80%', '80%'])
+  await expect(page.locator('#mixer output')).toHaveText(['30%', '0%', '80%', '80%'])
   await expect(page.locator('#play')).toHaveAttribute('aria-label', '暫停')
 })

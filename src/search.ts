@@ -1,5 +1,4 @@
 import { parseVideo } from './clip/selection'
-import { catalog, loadScore } from './catalog'
 import { hasEngine } from './separation'
 import { practice, readPractice } from './practice'
 import { get } from './ui'
@@ -12,8 +11,7 @@ type ImportFile = (file: File, signal: AbortSignal) => Promise<Song>
 
 const search = get<HTMLInputElement>('#search')
 const matches = get('#matches')
-const shortcuts = get('#shortcuts')
-let collection: Selection[] = catalog
+let collection: Selection[] = []
 
 type OpenClip = (link: string, recording?: (signal: AbortSignal) => Promise<File>) => void
 
@@ -22,6 +20,12 @@ async function readRecording(id: string, signal: AbortSignal): Promise<File> {
   const res = await fetch('/api/recording?song=' + encodeURIComponent(filename), { signal })
   if (!res.ok) throw new Error('無法讀取曲庫錄音，請確認檔案還在且未超過 120 MiB。')
   return new File([await res.blob()], filename)
+}
+
+export function recordingFor(link: string): ((signal: AbortSignal) => Promise<File>) | undefined {
+  const video = parseVideo(link)
+  const match = video && collection.find(song => song.link && parseVideo(song.link) === video)
+  if (match) return signal => readRecording(match.id, signal)
 }
 
 export async function initSearch(choose: Choose, importFile: ImportFile, openClip: OpenClip): Promise<void> {
@@ -38,36 +42,23 @@ export async function initSearch(choose: Choose, importFile: ImportFile, openCli
       void choose('正在準備合唱練習…', readPractice, song.id)
       return
     }
-    if (!song.id.startsWith('local/')) {
-      void choose('正在準備四部導唱…', () => loadScore(song.id), song.id)
-      return
-    }
     void choose('正在分離曲庫錄音，可能需要幾分鐘…', async signal => {
       return importFile(await readRecording(song.id, signal), signal)
     }, song.id)
   }
 
-  for (const song of catalog) shortcuts.append(songButton(song, select, false))
-  if (practice) {
-    collection = [{ id: 'practice', title: practice.title, english: '團練歌曲' }, ...catalog]
-  }
+  if (practice) collection.push({ id: 'practice', title: practice.title, english: '團練歌曲' })
+  get('#collection').hidden = !hasEngine && !practice
   setupSearch(select)
   if (hasEngine) {
-    get('#startVideo').onclick = get('#youtubeStart').onclick = () => {
-      if (parseVideo(search.value)) {
-        get<HTMLFormElement>('#finder').requestSubmit()
-      } else {
-        openClip('')
-      }
-    }
     openVideoLink(openClip)
     try {
       const res = await fetch('/api/library')
       const recordings: Recording[] = await res.json()
-      collection = [...recordings.map(song => ({ ...song, id: 'local/' + song.id, english: '曲庫錄音' })), ...catalog]
-      if (!matches.hidden) displayMatches(select)
+      collection = [...recordings.map(song => ({ ...song, id: 'local/' + song.id, english: '曲庫錄音' })), ...collection]
+      if (!matches.hidden || document.activeElement === search) displayMatches(select)
     } catch {
-      get('#searchStatus').textContent = '暫時無法連上本機曲庫，仍可選擇內建歌曲。'
+      get('#searchStatus').textContent = '暫時無法讀取本機曲庫。'
     }
   }
   const openLink = (): void => {
@@ -88,11 +79,13 @@ function setupSearch(select: (song: Selection) => void): void {
     displayMatches(select)
     matches.querySelector('button')?.click()
   }
+  // Collapsing on focusout would recenter the dialog before pointerup reaches the chosen button.
   document.addEventListener('click', event => {
     if (!(event.target as Element).closest('#finder')) matches.hidden = true
   })
   get('#finder').onkeydown = event => {
-    if (event.key === 'Escape') {
+    if (event.key === 'Escape' && !matches.hidden) {
+      event.preventDefault()
       search.focus()
       matches.hidden = true
     }
@@ -101,9 +94,6 @@ function setupSearch(select: (song: Selection) => void): void {
       matches.querySelector('button')?.focus()
     }
   }
-  get('#finder').addEventListener('focusout', event => {
-    if (event.relatedTarget instanceof Node && !get('#finder').contains(event.relatedTarget)) matches.hidden = true
-  })
 }
 
 function displayMatches(select: (song: Selection) => void): void {
@@ -114,7 +104,7 @@ function displayMatches(select: (song: Selection) => void): void {
     const local = collection.filter(song => song.link && parseVideo(song.link) === video)
     const description = location.protocol === 'file:' ? '可帶到本機版選段錄音' : '搭配自己的錄音'
     const options = local.length ? local : [{ id: 'video', title: 'YouTube 選段', english: hasEngine ? '拖曳選段，錄完自動分離' : description }]
-    matches.replaceChildren(...options.map(song => songButton({ ...song, video: query }, select, true)))
+    matches.replaceChildren(...options.map(song => songButton({ ...song, video: query }, select)))
     return
   }
   const songId = getPracticeId(query)
@@ -124,7 +114,7 @@ function displayMatches(select: (song: Selection) => void): void {
     const title = (song.title + ' ' + song.english).toLowerCase()
     return song.id === songId || song.link === query && !!query || terms.every(term => title.includes(term))
   })
-  matches.replaceChildren(...found.map(song => songButton(song, select, true)))
+  matches.replaceChildren(...found.map(song => songButton(song, select)))
   if (!query && !found.length) {
     matches.hidden = true
     return
@@ -163,15 +153,13 @@ function getPracticeId(input: string): string | null {
   }
 }
 
-function songButton(song: Selection, select: (song: Selection) => void, detail: boolean): HTMLButtonElement {
+function songButton(song: Selection, select: (song: Selection) => void): HTMLButtonElement {
   const button = document.createElement('button')
   button.type = 'button'
   button.textContent = song.title
-  if (detail) {
-    const info = document.createElement('small')
-    info.textContent = catalog.some(item => item.id === song.id) ? '合成導唱 · ' + song.english : song.english
-    button.append(info)
-  }
+  const info = document.createElement('small')
+  info.textContent = song.english
+  button.append(info)
   button.onclick = () => select(song)
   return button
 }
@@ -186,12 +174,15 @@ export function showLink(id: string): void {
   get('#searchStatus').textContent = ''
   copy.onclick = async () => {
     const url = location.href
+    let message: string
     try {
       await navigator.clipboard.writeText(url)
-      get('#searchStatus').textContent = location.protocol === 'file:' || hasEngine
+      message = location.protocol === 'file:' || hasEngine
         ? '已複製本機連結，僅這台裝置可開啟。' : '已複製練習連結。'
     } catch {
-      get('#searchStatus').textContent = url
+      message = url
     }
+    get('#shareStatus').textContent = message
+    get('#searchStatus').textContent = message
   }
 }

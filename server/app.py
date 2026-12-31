@@ -9,7 +9,7 @@ from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import FileResponse, HTMLResponse, RedirectResponse, Response
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
-from .separation import separate
+from .separation import MAX_VOICES, separate
 from .practice import MAX_SAMPLES, PLAYER, build_practice, publish_practice
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -77,7 +77,7 @@ async def practice(request: Request, count: int, title: str, acappella: bool, pu
     if publish and not (BUCKET and REGION):
         raise HTTPException(403, '尚未設定分享空間。')
     size = request.headers.get('content-length', '')
-    if (not 2 <= count <= 6 or not size.isdecimal() or not 0 < int(size) <= MAX_SAMPLES * 4
+    if (not 2 <= count <= MAX_VOICES + 1 or not size.isdecimal() or not 0 < int(size) <= MAX_SAMPLES * 4
             or int(size) % (count * 4)):
         raise HTTPException(413, '聲部資料不完整或過長。')
     samples = np.frombuffer(await request.body(), dtype='<f4').reshape(count, -1)

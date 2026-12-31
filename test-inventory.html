@@ -105,7 +105,7 @@
   <aside>
     <header>
       <h1>Test Inventory</h1>
-      <p>依<a href="PROJECT.md">測試音訊規則</a>使用真人和聲。測試服務只用 18765。案例數含未達標項目，詳見<a href="VERIFICATION.md">驗收結果</a>。</p>
+      <p>依<a href="PROJECT.md">測試音訊規則</a>使用真人和聲。整合測試使用 18765，另在 18967 驗收操作。案例數含未達標項目，詳見<a href="VERIFICATION.md">驗收結果</a>。</p>
       <p id="total" role="status"></p>
       <button id="menu" aria-expanded="false" aria-controls="scopes">
         <svg aria-hidden="true" viewBox="0 0 20 20"><rect x="1.5" y="3" width="17" height="14" rx="2"/><path d="M8 3v14"/></svg>目錄
@@ -125,11 +125,19 @@
     <p id="empty" hidden>找不到符合的測試，請換個關鍵字。</p>
     <section class="level" data-name="E2E">
       <section class="scope" data-name="真人和聲與本機入口" data-file="tests/vocals.spec.ts">
+        <article data-test="test_video_when_using_mouse_then_space_controls_preview_and_tab_keeps_button_actions">
+          <h2>影片試聽快捷鍵</h2>
+          <dl>
+            <dt>Arrange</dt><dd>用真人二部和聲驅動測試播放器。</dd>
+            <dt>Act</dt><dd>切換整首和選段，按停止後再按空白鍵。</dd>
+            <dt>Assert</dt><dd>空白鍵只控制試聽，Tab 選取按鈕時保留原操作。</dd>
+          </dl>
+        </article>
         <article data-test="test_studio_when_pasting_radio_link_then_open_button_and_enter_keep_video">
-          <h2>從首頁貼上 YouTube 電台連結</h2>
+          <h2>在加入歌曲貼上 YouTube 電台連結</h2>
           <dl>
             <dt>Arrange</dt><dd>用本機真人二部和聲 WAV 模擬 YouTube 播放器，準備一般和 Markdown 兩種連結。</dd>
-            <dt>Act</dt><dd>分別用「YouTube 選段錄音」按鈕和 Enter 開啟連結。再貼有起訖時間的網址，從「加入歌曲」開啟。</dd>
+            <dt>Act</dt><dd>分別用「載入影片」按鈕和 Enter 開啟連結。再貼有起訖時間的網址，從「加入歌曲」開啟。</dd>
             <dt>Assert</dt><dd>按鈕和 Enter 都能載入影片時間軸。從「加入歌曲」進入時保留第 2 至 7 秒的選段。</dd>
           </dl>
         </article>
@@ -145,8 +153,8 @@
           <h2>本機匯入真人和聲並重新整理</h2>
           <dl>
             <dt>Arrange</dt><dd>啟動本機版，準備一份兩部真人同時演唱的混音。</dd>
-            <dt>Act</dt><dd>從首頁選檔分離，按空白鍵播放，將第二軌調至 0 並重新整理。</dd>
-            <dt>Assert</dt><dd>播放進度前進，三軌分別為 80%、0%、80%。重整後回到選歌頁，沒有上次的曲名或推桿。</dd>
+            <dt>Act</dt><dd>展開曲庫搜尋後按「選擇檔案」。在選段畫面展開「進階設定」，保留預設值並分離整首。按空白鍵播放，將第二軌調至 0 並重新整理。</dd>
+            <dt>Assert</dt><dd>「進階設定」預設收合，清唱未勾選，分離請求帶入 acappella=false。播放進度前進，第二軌為 0%，其他軌皆為 80%。重整後回到示範曲。</dd>
           </dl>
         </article>
       </section>
@@ -164,7 +172,7 @@
           <dl>
             <dt>Arrange</dt><dd>在獨立 Chromium 中播放同一段真人和聲影片，只允許分享目前分頁。</dd>
             <dt>Act</dt><dd>分別錄下第 2 至 6 秒及整首，將第二軌歸零，重選片段後換曲。</dd>
-            <dt>Assert</dt><dd>每次只送出一份錄音，幀數正確，抽查 2 秒，每 100 毫秒在前後 100 毫秒內對齊。正確片段平均相關大於 0.65，相差兩秒的錯段低於 0.65。分享結束，實際模型產生三軌。可歸零和重選，換曲後重選入口消失。</dd>
+            <dt>Assert</dt><dd>錄製時顯示錄音計時，隱藏處理畫面。每次只送出一份錄音，幀數正確。抽查 2 秒，每 100 毫秒在前後 100 毫秒內對齊。正確片段平均相關大於 0.65，相差兩秒的錯段低於 0.65。分享結束，推桿數與模型輸出一致。可歸零和重選，換曲後重選入口消失。</dd>
           </dl>
         </article>
         <article data-test="test_recordClip_when_cancelled_then_releases_share_and_preserves_selection">
@@ -172,7 +180,7 @@
           <dl>
             <dt>Arrange</dt><dd>拖動起點後開始錄音。</dd>
             <dt>Act</dt><dd>核對時間軸位置，按 Esc 再按空白鍵。</dd>
-            <dt>Assert</dt><dd>時間軸不跳動，分享停止，選段保留，空白鍵試聽，不提交錄音。</dd>
+            <dt>Assert</dt><dd>錄音計時期間，時間軸不跳動，處理畫面保持隱藏。取消後停止分享，保留選段，可按空白鍵試聽，未提交錄音。</dd>
           </dl>
         </article>
         <article data-test="test_recordClip_when_permission_denied_then_can_resume_same_preview">
@@ -194,9 +202,9 @@
         <article data-test="test_recordClip_when_model_fails_then_retries_without_another_capture">
           <h2>分離失敗可直接重試</h2>
           <dl>
-            <dt>Arrange</dt><dd>讓服務回報失敗。</dd>
-            <dt>Act</dt><dd>錄製 2 秒後重試分離。</dd>
-            <dt>Assert</dt><dd>兩次請求內容完全相同，只請求一次分頁分享。</dd>
+            <dt>Arrange</dt><dd>讓分離服務依序回傳兩則不同的錯誤訊息。</dd>
+            <dt>Act</dt><dd>錄製 2 秒。第一次失敗後，展開「進階設定」，勾選清唱並按「重試」。</dd>
+            <dt>Assert</dt><dd>進階設定預設收合，清唱預設未勾選。兩次都顯示對應錯誤。重試時清唱參數由 false 改為 true，錄音內容相同，僅分享一次分頁。</dd>
           </dl>
         </article>
         <article data-test="test_editor_when_pasting_timestamp_then_shows_selection_and_returns_to_sources">
@@ -226,19 +234,35 @@
         <article data-test="test_editor_when_cancelling_analysis_then_returns_to_recorded_range">
           <h2>取消等待後保留錄音</h2>
           <dl>
-            <dt>Arrange</dt><dd>錄製完成後讓模型等待。</dd>
-            <dt>Act</dt><dd>按取消等待。</dd>
-            <dt>Assert</dt><dd>回到同一選段，可重試分離，分享已結束。</dd>
+            <dt>Arrange</dt><dd>選取《雙部練習》前 2 秒，延遲分離服務回覆。</dd>
+            <dt>Act</dt><dd>按「錄製」，觀察錄音與等待計時，按「取消等待」後立刻重試。</dd>
+            <dt>Assert</dt><dd>按鈕文字與無障礙名稱皆為「錄製」。錄製時只顯示錄音計時。錄完才顯示曲名、00:00 至 00:02 選段與「處理中」，等待時間從 00:00 累加。取消後隱藏處理畫面，保留選段與錄音，焦點回到「重試」。重試完成後顯示正確選段，總共只分享一次分頁、送出一次分離請求。</dd>
           </dl>
         </article>
       </section>
       <section class="scope" data-name="練習室操作" data-file="tests/app.spec.ts">
+        <article data-test="test_clip_when_clicked_then_space_controls_only_local_preview_and_preserves_text_input">
+          <h2>本機錄音試聽快捷鍵</h2>
+          <dl>
+            <dt>Arrange</dt><dd>開啟加入歌曲，輸入文字並選取二部和聲錄音。</dd>
+            <dt>Act</dt><dd>切換選段、試聽音量及停止後按空白鍵。</dd>
+            <dt>Assert</dt><dd>試聽可以暫停續播，主播放器維持暫停，文字欄和 Tab 保留原操作。</dd>
+          </dl>
+        </article>
+        <article data-test="test_transport_when_clicked_then_space_toggles_playback_without_repeating_controls">
+          <h2>桌機播放快捷鍵</h2>
+          <dl>
+            <dt>Arrange</dt><dd>載入真人和聲示範曲。</dd>
+            <dt>Act</dt><dd>按靜音、停止、跳轉、速度、A/B 與清除，逐項測試空白鍵。</dd>
+            <dt>Assert</dt><dd>滑鼠操作後切換播放，不重按原按鈕。長按只切換一次，Tab 選取仍可操作按鈕。</dd>
+          </dl>
+        </article>
         <article data-test="test_mixer_when_playing_then_multiple_faders_solo_and_mute_are_independent" data-count="3">
           <h2>播放時同時調整多軌</h2>
           <dl>
             <dt>Arrange</dt><dd>匯入四組各 8 秒的真人二部和聲，八條演唱分軌沒有重用。</dd>
             <dt>Act</dt><dd>播放後用觸控或鍵盤調推桿、靜音、獨聽，再重設混音。</dd>
-            <dt>Assert</dt><dd>四軌音量為 32%、100%、0%、0%，解除獨聽後保留靜音。重設後皆為 80%，時間繼續前進。</dd>
+            <dt>Assert</dt><dd>四軌音量為 0%、100%、0%、0%，解除獨聽後保留靜音。重設後皆為 80%，時間繼續前進。</dd>
           </dl>
         </article>
         <article data-test="test_timeline_when_loop_is_set_then_repeats_and_can_exit_to_replay" data-count="3">
@@ -284,9 +308,9 @@
         <article data-test="test_search_when_using_title_or_link_then_embedded_vocals_need_no_files" data-count="3">
           <h2>用歌名搜尋與連結重開曲目</h2>
           <dl>
-            <dt>Arrange</dt><dd>確認空白搜尋不列曲目，輸入英文曲名時只檢查導唱標籤。再開啟內嵌四組各 4 秒真人和聲的《重唱練習》。</dd>
+            <dt>Arrange</dt><dd>確認離線入口可開啟真人示範。再開啟內嵌四組各 4 秒真人和聲的《重唱練習》。</dd>
             <dt>Act</dt><dd>換曲後搜尋「重唱」並按 Enter，將第二軌歸零。重整頁面後播放，再貼未登錄的 Spotify 連結。</dd>
-            <dt>Assert</dt><dd>四軌標示為高、中、低人聲與其餘聲音，時長 4 秒，第二軌為 0%。網址含 #song=practice，重整後可播放同曲。未登錄連結提示不會擷取串流音訊。</dd>
+            <dt>Assert</dt><dd>四軌標示為其餘聲音與編號 01 至 03 的人聲，時長 4 秒，第二軌為 0%。網址含 #song=practice，重整後可播放同曲。未登錄連結提示不會擷取串流音訊。</dd>
           </dl>
         </article>
         <article data-test="test_clip_when_offline_then_adjusts_range_and_downloads_only_selected_wav" data-count="3">
@@ -294,7 +318,41 @@
           <dl>
             <dt>Arrange</dt><dd>攔截對外連線。貼上第 2 至 7 秒的影片連結，匯入 5 秒的真人二部和聲立體聲錄音。</dd>
             <dt>Act</dt><dd>檢查超出範圍與反向選段，調整時間、切換整首、平移並拖動端點，試聽後下載。</dd>
-            <dt>Assert</dt><dd>桌機本機入口只帶入影片 ID 和選段，手機不連本機。無效範圍禁止匯出，修正後下載 2.5 秒的 44.1 kHz 立體聲 WAV。視窗無水平溢出，重開後沒有舊檔或影片。</dd>
+            <dt>Assert</dt><dd>桌機本機入口只帶入影片 ID 和選段，手機不連本機。離線版隱藏清唱選項，主按鈕為「下載 WAV」。無效範圍禁止匯出，修正後下載 2.5 秒的 44.1 kHz 立體聲 WAV。視窗無水平溢出，重開後沒有舊檔或影片。</dd>
+          </dl>
+        </article>
+      </section>
+      <section class="scope" data-name="3D 混音台" data-file="tests/desk.spec.ts">
+        <article data-test="test_studio_when_opening_four_voice_practice_then_all_faders_work_together_offline">
+          <h2>離線四部清唱同框</h2>
+          <dl>
+            <dt>Arrange</dt><dd>離線開啟含五組真人和聲的練習檔。</dd>
+            <dt>Act</dt><dd>靜音 01，移到 04 確認名牌連動，再靜音 04、播放及開啟獨聽。</dd>
+            <dt>Assert</dt><dd>四名歌手及四支人聲推桿同時顯示。「其他」維持 80%，01 和 04 都為靜音，播放持續。</dd>
+          </dl>
+        </article>
+        <article data-test="test_studio_when_importing_too_many_vocals_then_shows_limit_and_keeps_previous_mix">
+          <h2>匯入超過四組分軌</h2>
+          <dl>
+            <dt>Arrange</dt><dd>在示範曲將 04 靜音。</dd>
+            <dt>Act</dt><dd>同時匯入五組真人和聲分軌，關閉提示。</dd>
+            <dt>Assert</dt><dd>提示可選 2 至 4 個音檔，原曲和靜音設定不變。</dd>
+          </dl>
+        </article>
+        <article data-test="test_studio_when_dragging_a_projected_fader_then_space_respects_mute_and_restores_volume">
+          <h2>3D 推桿拖曳與靜音</h2>
+          <dl>
+            <dt>Arrange</dt><dd>開啟真人示範曲，確認喇叭圖示只在滑入時出現。</dd>
+            <dt>Act</dt><dd>拖曳 02 到零後按空白鍵，點編號後再按空白鍵。</dd>
+            <dt>Assert</dt><dd>滑入連動名牌，沒有原生提示遮住百分比。02 顯示靜音，01 演唱。恢復到原先的 80% 後暫停。</dd>
+          </dl>
+        </article>
+        <article data-test="test_studio_when_hovering_imported_faders_then_only_the_linked_badge_shows_the_track_name">
+          <h2>匯入分軌的檔名</h2>
+          <dl>
+            <dt>Arrange</dt><dd>載入兩份真人和聲分軌。</dd>
+            <dt>Act</dt><dd>滑鼠依序移到兩支推桿。</dd>
+            <dt>Assert</dt><dd>只有對應名牌顯示檔名，音量和無障礙名稱保持不變。</dd>
           </dl>
         </article>
       </section>
@@ -321,38 +379,38 @@
           <h2>用已登錄連結開啟本機歌曲</h2>
           <dl>
             <dt>Arrange</dt><dd>啟動本機服務，登錄真人錄音《二部和聲》，監看對外請求。</dd>
-            <dt>Act</dt><dd>貼上登錄連結，點選搜尋結果，將已分出的人聲歸零、重設，再將高聲部歸零並播放。</dd>
-            <dt>Assert</dt><dd>30 秒內顯示歌名。高、低人聲及伴奏與殘音三軌顯示 0%、80%、80%，有估算提示，進度超過 0.1 秒。網址含 #song=local，無外部 HTTP 請求。</dd>
+            <dt>Act</dt><dd>貼上登錄連結，點選搜尋結果，將已分出的人聲歸零、重設，再將人聲 01 歸零並播放。</dd>
+            <dt>Assert</dt><dd>30 秒內顯示歌名。01 為 0%，其他各軌維持 80%，有估算提示，進度超過 0.1 秒。網址含 #song=local，無外部 HTTP 請求。</dd>
           </dl>
         </article>
         <article data-test="test_import_when_one_full_song_then_returns_real_parts_and_recovers_from_silence">
           <h2>單檔分離與失敗復原</h2>
           <dl>
-            <dt>Arrange</dt><dd>準備真人二部和聲 WAV 及同檔的靜音版本。</dd>
-            <dt>Act</dt><dd>匯入混音，獨聽第一軌，再匯入靜音檔，最後重新整理。</dd>
-            <dt>Assert</dt><dd>首次匯入在 30 秒內顯示歌名並產生三軌。靜音檔提示音量太低，保留原曲和獨聽設定。重整後回到選歌頁。</dd>
+            <dt>Arrange</dt><dd>準備真人二部和聲 WAV 並模擬分離服務回傳音量太低。</dd>
+            <dt>Act</dt><dd>展開上傳區的「進階設定」，取消勾選「先選段再處理」。匯入混音，獨聽第一條人聲，再匯入同一份錄音，最後重新整理。</dd>
+            <dt>Assert</dt><dd>進階設定預設收合，清唱預設未勾選。首次匯入在 30 秒內顯示歌名且音軌數符合模型回應。重試時提示音量太低，保留原曲和獨聽設定。重整後回到示範曲。</dd>
           </dl>
         </article>
-        <article data-test="test_record_when_microphone_denied_then_can_retry_and_discard_safely">
-          <h2>麥克風權限與捨棄錄音</h2>
+        <article data-test="test_sources_when_switching_between_youtube_and_files_then_never_requests_microphone">
+          <h2>切換兩個來源</h2>
           <dl>
-            <dt>Arrange</dt><dd>模擬首次拒絕麥克風權限，第二次以 8 秒真人二部和聲提供錄音串流。</dd>
-            <dt>Act</dt><dd>重試錄音，開始後捨棄。</dd>
-            <dt>Assert</dt><dd>初次顯示權限說明，重試可錄音。捨棄後關閉錄音軌、清空進度並恢復選檔。</dd>
+            <dt>Arrange</dt><dd>準備測試影片和真人二部和聲。</dd>
+            <dt>Act</dt><dd>從影片返回加入歌曲，再匯入檔案並返回。</dd>
+            <dt>Assert</dt><dd>兩個入口都能使用，處理畫面與「取消等待」均隱藏，沒有麥克風入口或權限請求。</dd>
           </dl>
         </article>
-        <article data-test="test_record_when_stopped_then_submits_vocals_releases_mic_and_reports_model_error">
-          <h2>停止錄音後送出和聲並顯示模型錯誤</h2>
+        <article data-test="test_import_when_model_fails_then_can_retry_same_recording">
+          <h2>單曲分離失敗可重試</h2>
           <dl>
-            <dt>Arrange</dt><dd>以真人二部和聲模擬麥克風輸入，讓分離服務回傳 422。</dd>
-            <dt>Act</dt><dd>錄至 0:02 後停止，檢查送往本機 /api/separate 的資料及串流狀態。</dd>
-            <dt>Assert</dt><dd>送出超過 176,400 位元組且含非零取樣的 PCM，關閉錄音軌並顯示服務回傳的「無法辨識人聲」提示。</dd>
+            <dt>Arrange</dt><dd>準備真人二部和聲，模擬第一次分離失敗。</dd>
+            <dt>Act</dt><dd>選取同一錄音再次送出。</dd>
+            <dt>Assert</dt><dd>顯示模型錯誤，重試後可開啟錄音室。</dd>
           </dl>
         </article>
         <article data-test="test_sharing_when_configured_then_publish_is_enabled_after_separation">
           <h2>分享設定完整時顯示建立連結按鈕</h2>
           <dl>
-            <dt>Arrange</dt><dd>由獨立程序以測試用儲存空間與區域產生本機首頁。載入錄音前分享按鈕隱藏。</dd>
+            <dt>Arrange</dt><dd>由獨立程序以測試用儲存空間與區域產生本機首頁。分離前「建立分享連結」按鈕隱藏。</dd>
             <dt>Act</dt><dd>從測試曲庫選取真人二部和聲並執行分離。</dd>
             <dt>Assert</dt><dd>「建立分享連結」按鈕可見且啟用。測試不執行上傳。</dd>
           </dl>
@@ -361,8 +419,8 @@
           <h2>匯出後開啟離線練習網頁</h2>
           <dl>
             <dt>Arrange</dt><dd>在本機分離《二部和聲》真人混音，未設定雲端分享。</dd>
-            <dt>Act</dt><dd>下載網頁並離線開啟。匯入前、後兩段錄音，回到原曲後重整。獨聽第一軌、第二軌歸零並播放。</dd>
-            <dt>Assert</dt><dd>未設定分享時，本機版隱藏「建立分享連結」。匯出後可見離線版本與本機入口。重整後載入原曲，沒有本機引擎標記、匯出控制或網路請求。音量為 80%、0%、80%，播放進度超過 0.1 秒。</dd>
+            <dt>Act</dt><dd>下載網頁並離線開啟。匯入前、後兩段錄音，回到原曲後重整。獨聽第一條人聲、最後一軌歸零並播放。</dd>
+            <dt>Assert</dt><dd>未設定分享時，本機版隱藏「建立分享連結」。匯出後可見離線版本與本機入口。重整後載入原曲，沒有本機引擎標記、匯出控制或網路請求。最後一軌靜音，其餘維持 80%，播放進度超過 0.1 秒。</dd>
           </dl>
         </article>
         <article data-test="test_clip_when_link_matches_local_video_then_separates_only_selected_samples">
@@ -370,7 +428,7 @@
           <dl>
             <dt>Arrange</dt><dd>將本機曲庫的真人二部和聲混音配對至 YouTube 長網址。</dd>
             <dt>Act</dt><dd>用短網址指定第 2 至 7 秒，按「改用本機錄音」後分離選段。</dd>
-            <dt>Assert</dt><dd>送出 5 秒的 PCM，每個取樣和原檔差距至多 1 個整數單位。實際模型載入三軌，沒有連外或擷取分頁。</dd>
+            <dt>Assert</dt><dd>送出 5 秒的 PCM，每個取樣和原檔差距至多 1 個整數單位。顯示的推桿數符合模型回應，沒有連外或擷取分頁。</dd>
           </dl>
         </article>
         <article data-test="test_clip_when_previewing_and_importing_whole_song_then_failed_split_can_retry">
@@ -378,15 +436,15 @@
           <dl>
             <dt>Arrange</dt><dd>模擬跨來源嵌入播放器，讓本機分離回傳 422。</dd>
             <dt>Act</dt><dd>匯入 8 秒真人和聲，從 1.5 至 5.5 秒預覽，再切回整首預覽並分離。</dd>
-            <dt>Assert</dt><dd>預覽參數為 1 至 6 秒，送出完整 8 秒音訊，播放器已卸載。失敗時曲名仍空白，顯示錯誤並允許重試。</dd>
+            <dt>Assert</dt><dd>預覽參數為 1 至 6 秒，送出完整 8 秒音訊，播放器已卸載。失敗時保留原曲，顯示錯誤並允許重試。</dd>
           </dl>
         </article>
-        <article data-test="test_clip_when_recording_then_stops_at_duration_and_sends_live_audio_once">
-          <h2>麥克風依選段時長自動分離</h2>
+        <article data-test="test_clip_when_replacing_recording_then_submits_selected_range_only_once">
+          <h2>更換選段錄音</h2>
           <dl>
-            <dt>Arrange</dt><dd>用真人二部和聲模擬麥克風，從影片連結選擇第 40 至 44 秒。</dd>
-            <dt>Act</dt><dd>按錄音後等待自動送出，不手動停止。</dd>
-            <dt>Assert</dt><dd>錄音時鎖住選段，送出一次 705,600 位元組，釋放麥克風，實際模型產生三軌、長 4 秒。</dd>
+            <dt>Arrange</dt><dd>先匯入原始檔，再改用另一段真人和聲。</dd>
+            <dt>Act</dt><dd>選第 1 至 5 秒並分離。</dd>
+            <dt>Assert</dt><dd>只送出一次選取的四秒，按實際回傳軌數建立控制項。</dd>
           </dl>
         </article>
         <article data-test="test_clip_when_remembering_a_file_then_reuses_only_with_consent_and_can_forget">
@@ -400,19 +458,19 @@
         <article data-test="test_clip_when_cancelled_during_analysis_then_drops_result_and_resets_dialog">
           <h2>取消分離後再開啟</h2>
           <dl>
-            <dt>Arrange</dt><dd>延遲本機模型回覆，從加入歌曲進入選段。</dd>
-            <dt>Act</dt><dd>開始分離，取消等待後才讓舊請求回覆，重新開啟加入歌曲。</dd>
-            <dt>Assert</dt><dd>舊回覆不影響畫面，曲名仍空白，對話框標題和選檔按鈕恢復。</dd>
+            <dt>Arrange</dt><dd>延遲本機模型回覆，匯入《重唱》並選取第 1 至 5 秒。</dd>
+            <dt>Act</dt><dd>在「進階設定」勾選清唱，分離選段。按「取消等待」後才讓舊請求回覆，再開啟「加入歌曲」並選取下一首。</dd>
+            <dt>Assert</dt><dd>請求帶入 acappella=true，顯示「準備練習」和分離訊息，隱藏錄製計時。取消後保留示範曲，選檔按鈕恢復，舊回覆不顯示錯誤。下一首的上傳與選段畫面均未勾選清唱。</dd>
           </dl>
         </article>
       </section>
       <section class="scope" data-name="手機團練網頁" data-file="tests/share.spec.ts">
-        <article data-test="test_practice_when_opening_six_tracks_on_mobile_then_plays_without_other_requests" data-count="2">
+        <article data-test="test_practice_when_opening_five_tracks_on_mobile_then_plays_without_other_requests" data-count="2">
           <h2>手機瀏覽器開啟三分鐘練習網頁</h2>
           <dl>
-            <dt>Arrange</dt><dd>讓六組二部和聲各自循環，打包成六軌各 3 分鐘的練習頁，曲名含 HTML 結束標籤。</dd>
+            <dt>Arrange</dt><dd>讓五組二部和聲各自循環，打包成五軌各 3 分鐘的練習頁，曲名含 HTML 結束標籤。</dd>
             <dt>Act</dt><dd>在 Chromium 和 WebKit 的 375 × 812 手機視窗，以攔截的 HTTPS 測試網址開啟，第四軌歸零後播放。</dd>
-            <dt>Assert</dt><dd>曲名按原文字顯示。檔案小於 120 MiB，時間為 3:00，六軌音量僅第四軌為 0%，播放超過 0.2 秒，無額外請求和橫向溢出，保留網址參數。</dd>
+            <dt>Assert</dt><dd>曲名按原文字顯示。檔案小於 120 MiB，時間為 3:00，五軌音量僅第四軌為 0%，播放超過 0.2 秒，無額外請求和橫向溢出，保留網址參數。</dd>
           </dl>
         </article>
       </section>
@@ -422,9 +480,9 @@
         <article data-test="test_practice_when_exporting_locally_then_never_publishes_without_opt_in">
           <h2>本機匯出與拒絕條件</h2>
           <dl>
-            <dt>Arrange</dt><dd>從兩組或三組不同的真人二部和聲各取 1 秒。未設定分享空間，監看上傳函式。</dd>
-            <dt>Act</dt><dd>請求匯出本機頁面，另試未設定就發布、來源不符、音訊過大。</dd>
-            <dt>Assert</dt><dd>本機回傳可讀的練習頁，三種無效請求依序為 403、403、413。未呼叫發布函式。</dd>
+            <dt>Arrange</dt><dd>從三組及六組真人二部和聲各取 1 秒。未設定分享空間，監看上傳函式。</dd>
+            <dt>Act</dt><dd>請求匯出本機頁面，另試未設定就發布、來源不符、音訊過大及超過五軌。</dd>
+            <dt>Assert</dt><dd>本機回傳可讀的練習頁，四種無效請求依序為 403、403、413、413。未呼叫發布函式。</dd>
           </dl>
         </article>
         <article data-test="test_practice_when_publishing_then_returns_only_link_to_packaged_page" data-count="2">
@@ -461,6 +519,14 @@
             <dt>Arrange</dt><dd>用真人和聲模擬只辨識出零或一部。</dd>
             <dt>Act</dt><dd>用一般模式分離。</dd>
             <dt>Assert</dt><dd>保留完整人聲，與殘音加總還原原曲。</dd>
+          </dl>
+        </article>
+        <article data-test="test_separate_when_five_voices_are_detected_then_first_four_and_remainder_restore_song">
+          <h2>保留前四條人聲並還原整段錄音</h2>
+          <dl>
+            <dt>Arrange</dt><dd>用六組真人和聲模擬五條已排序的人聲與其餘聲音。</dd>
+            <dt>Act</dt><dd>模擬模型輸出後，執行取軌、重取樣及伴奏計算。</dd>
+            <dt>Assert</dt><dd>前四軌順序及樣本與預期相符。第五組仍在剩餘音訊中，五軌相加還原原曲，絕對誤差不超過 10⁻⁶。</dd>
           </dl>
         </article>
         <article data-test="test_separate_when_mixed_duet_then_muting_is_selective_and_sum_restores_song">
@@ -635,12 +701,12 @@
             <dt>Assert</dt><dd>排除微弱殘音後保留一條人聲與其餘聲音。</dd>
           </dl>
         </article>
-        <article data-test="test_separate_when_silent_then_rejects_before_inference">
-          <h2>靜音輸入</h2>
+        <article data-test="test_separate_when_too_quiet_then_rejects_before_inference">
+          <h2>過低的輸入音量</h2>
           <dl>
-            <dt>Arrange</dt><dd>將兩秒 M1 和 M3 真人和聲混音歸零。</dd>
+            <dt>Arrange</dt><dd>把二部真人和聲的增益調到百萬分之一。</dd>
             <dt>Act</dt><dd>使用有伴奏模式分離。</dd>
-            <dt>Assert</dt><dd>拒絕處理，回報音量問題。</dd>
+            <dt>Assert</dt><dd>模型尚未開始推論就回報音量太低。</dd>
           </dl>
         </article>
       </section>
@@ -663,6 +729,46 @@
         </article>
       </section>
       <section class="scope" data-name="混音規則" data-file="tests/mix.spec.ts">
+        <article data-test="test_meterLevels_when_backing_is_absent_then_every_voice_feeds_only_the_right_meter">
+          <h2>無伴奏時的左右指針</h2>
+          <dl>
+            <dt>Arrange</dt><dd>用兩組真人二部和聲作為人聲軌，音量分別設為 80% 和 40%。</dd>
+            <dt>Act</dt><dd>讀取同一時刻的左右指針。</dd>
+            <dt>Assert</dt><dd>左針歸零。右針等於兩軌各自調整音量後的 RMS 平方和開根號。</dd>
+          </dl>
+        </article>
+        <article data-test="test_meterLevels_when_only_fourth_voice_is_audible_then_only_the_vocal_needle_moves">
+          <h2>只聽第四條人聲</h2>
+          <dl>
+            <dt>Arrange</dt><dd>五組真人和聲中，僅 04 的音量設為 75%，其餘靜音。</dd>
+            <dt>Act</dt><dd>讀取第 18 幀的指針輸入。</dd>
+            <dt>Assert</dt><dd>左針為零，右針顯示第四條人聲 RMS 的 75%。</dd>
+          </dl>
+        </article>
+        <article data-test="test_meterLevels_when_muting_soloing_or_scaling_vocals_then_meters_follow_each_mix">
+          <h2>伴奏與總人聲分開計量</h2>
+          <dl>
+            <dt>Arrange</dt><dd>用真人和聲測試四軌混音，伴奏設為 60%，三條人聲分別設為 80%、40% 和靜音。</dd>
+            <dt>Act</dt><dd>將總人聲調至 50% 和 0%，再分別獨聽第二條人聲與靜音軌。</dd>
+            <dt>Assert</dt><dd>總人聲只影響右針。獨聽第二條人聲時左針歸零，右針只計該軌。獨聽靜音軌時雙針歸零。</dd>
+          </dl>
+        </article>
+        <article data-test="test_meterLevels_when_playback_has_ended_then_both_meters_return_to_zero">
+          <h2>播放結束後雙針歸零</h2>
+          <dl>
+            <dt>Arrange</dt><dd>將兩組真人和聲分別放在伴奏和人聲軌。</dd>
+            <dt>Act</dt><dd>讀取超出音訊長度的第一幀。</dd>
+            <dt>Assert</dt><dd>左右指針讀值皆為 0。</dd>
+          </dl>
+        </article>
+        <article data-test="test_mixGains_when_backing_is_first_then_vocal_group_and_solo_preserve_channel_order">
+          <h2>第一軌是伴奏時的混音</h2>
+          <dl>
+            <dt>Arrange</dt><dd>四軌分別設為 100、80、40、60%。</dd>
+            <dt>Act</dt><dd>降低全部人聲、靜音和獨聽，再測無伴奏情境。</dd>
+            <dt>Assert</dt><dd>人聲調整不影響伴奏。沒有伴奏時全部音軌受控。</dd>
+          </dl>
+        </article>
         <article data-test="test_mixGains_when_scaling_vocals_then_preserves_balance_and_residual">
           <h2>整體人聲音量</h2>
           <dl>
@@ -708,7 +814,7 @@
         <article data-test="test_importSong_when_midi_has_too_few_or_many_voices_then_rejects_score">
           <h2>聲部數界線</h2>
           <dl>
-            <dt>Arrange</dt><dd>建立一軌與九軌 MIDI。</dd>
+            <dt>Arrange</dt><dd>建立一軌與五軌 MIDI。</dd>
             <dt>Act</dt><dd>匯入兩份檔案。</dd>
             <dt>Assert</dt><dd>皆拒絕並說明可用聲部數。</dd>
           </dl>
@@ -718,15 +824,15 @@
           <dl>
             <dt>Arrange</dt><dd>準備單軌過長及補零後超量的 MIDI。</dd>
             <dt>Act</dt><dd>分別匯入。</dd>
-            <dt>Assert</dt><dd>讀取時拒絕，提示兩軌各最長 600 秒、八軌各最長 192 秒。</dd>
+            <dt>Assert</dt><dd>讀取時拒絕，提示兩軌各最長 600 秒、四軌各最長 384 秒。</dd>
           </dl>
         </article>
         <article data-test="test_importSong_when_audio_selection_is_invalid_then_rejects_before_decoding">
           <h2>選檔限制</h2>
           <dl>
-            <dt>Arrange</dt><dd>未提供分離服務，準備 1 份、9 份真人和聲 WAV、混有 MIDI 的選檔及超量檔案的大小資料。</dd>
+            <dt>Arrange</dt><dd>未提供分離服務，準備 1 份、5 份真人和聲 WAV、混有 MIDI 的選檔及超量檔案的大小資料。</dd>
             <dt>Act</dt><dd>呼叫匯入。</dd>
-            <dt>Assert</dt><dd>解碼前提示分軌需 2 至 8 個音檔、MIDI 須單獨選取，或檔案總量不得超過 120 MiB。</dd>
+            <dt>Assert</dt><dd>解碼前提示分軌需 2 至 4 個音檔、MIDI 須單獨選取，或檔案總量不得超過 120 MiB。</dd>
           </dl>
         </article>
         <article data-test="test_importSong_when_given_one_recording_then_passes_it_unchanged_to_separation">

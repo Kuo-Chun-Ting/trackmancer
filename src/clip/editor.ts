@@ -3,7 +3,7 @@ import { drawWave, wavePeaks } from '../timeline'
 import { clock, get } from '../ui'
 import { encodeClip, toPCM } from './pcm'
 import { clearSaveOption, offerSave, readSaved } from './saved'
-import { previewAudio, setVideo, stopPreview } from './preview'
+import { previewAudio, setPreviewRange, setVideo, stopPreview } from './preview'
 import { MAX_AUDIO_SECONDS, framesFor, moveClip, parseSeconds, parseVideo, resizeClip, videoRange, videoUrl, type ClipRange } from './selection'
 
 type Recording = { audio: AudioBuffer; name: string }
@@ -24,27 +24,28 @@ const to = get<HTMLInputElement>('#clipTo')
 const canvas = get<HTMLCanvasElement>('#clipWave canvas')
 const submitButton = get<HTMLButtonElement>('#clipSubmit')
 const listen = get<HTMLButtonElement>('#listenClip')
-const record = get<HTMLButtonElement>('#record')
 const warning = get('#clipWarning')
 let video: string | undefined
 let recording: Recording | undefined
+let currentFile: Pick<File, 'name' | 'size' | 'lastModified'> | undefined
 let peaks: number[] = []
 let reading: AbortController | undefined
 let suggestedEnd = false
 
-export function initClip(pause: () => void, submit: Submit): {
+export function initClip(pause: () => void, submit: Submit, onReplacement?: () => void): {
   open: (link: string, read?: Read, selected?: ClipRange) => void
-  recordingLimit: () => number
-  submitLive: (audio: AudioBuffer) => Promise<void>
+  close: () => void
 } {
   dialog.addEventListener('close', () => { if (!dialog.open) close() })
   window.addEventListener('pagehide', () => { if (dialog.open) dialog.close() })
-  get('#trimLocal').onclick = () => open('')
   get('#clipPicker').onclick = () => file.click()
   file.onchange = () => {
     const picked = file.files?.[0]
     file.value = ''
-    if (picked) void loadRecording(async () => picked, false)
+    if (!picked) return
+    if (currentFile && (picked.name !== currentFile.name || picked.size !== currentFile.size ||
+        picked.lastModified !== currentFile.lastModified)) onReplacement?.()
+    void loadRecording(async () => picked, false)
   }
   new ResizeObserver(() => { if (peaks.length) drawWave(canvas, peaks, 0) }).observe(canvas)
   setupRange()
@@ -57,21 +58,10 @@ export function initClip(pause: () => void, submit: Submit): {
     if (!recording || submitButton.disabled) return
     stopPreview()
     const range = selection()
-    const title = recording.name + (range ? ' · ' + format(range.start) + '–' + format(range.end) : '')
-    if (hasEngine) void submit(recording.audio, title, range)
-    else download(recording.audio, title, range)
+    if (hasEngine) void submit(recording.audio, recording.name, range)
+    else download(recording.audio, recording.name, range)
   }
-  return { open, recordingLimit, submitLive }
-
-  async function submitLive(audio: AudioBuffer): Promise<void> {
-    if (!clip.hidden) {
-      clearSaveOption()
-      showRecording(audio, '合唱練習')
-      start.value = end.value = ''
-      setRange()
-    }
-    await submit(audio, '合唱練習')
-  }
+  return { open, close }
 
   function open(link: string, read?: Read, selected?: ClipRange): void {
     pause()
@@ -81,12 +71,13 @@ export function initClip(pause: () => void, submit: Submit): {
     get('#libTitle').textContent = video ? 'YouTube 選段' : '選擇練習範圍'
     get('#clipNote').textContent = video
       ? '影片只供預覽。請使用自己的錄音或演出影片，並核對兩者的起點。'
-      : '選擇自己的音檔或演出影片。MP4 和 MOV 需瀏覽器支援音訊解碼。'
+      : '選擇音檔或演出影片。MP4 和 MOV 需瀏覽器支援音訊解碼。'
     if (video && location.protocol === 'file:') {
       get('#clipNote').textContent = '在本機版看影片、拖曳選段並錄音分離。若只想剪輯自己的錄音，可在下方選擇檔案並匯出 WAV。'
     } else if (!hasEngine) get('#clipNote').textContent += ' 此版本可匯出 WAV，分離需啟動本機版。'
     if (!dialog.open) dialog.showModal()
     dialog.scrollTop = 0
+    whole.focus({ preventScroll: true })
     start.value = end.value = ''
     try {
       const range = selected ?? (link ? videoRange(link) : undefined)
@@ -109,12 +100,11 @@ function close(): void {
   reading = undefined
   clearSaveOption()
   video = recording = undefined
+  currentFile = undefined
   suggestedEnd = false
   peaks = []
   name.textContent = problem.textContent = ''
   clip.hidden = true
-  record.disabled = false
-  get('#micNote').hidden = true
   get('#libTitle').textContent = '加入歌曲'
 }
 
@@ -137,11 +127,12 @@ async function loadRecording(read: Read, saved?: boolean): Promise<void> {
     }
     const audio = await decodeRecording(source)
     task.signal.throwIfAborted()
+    currentFile = { name: source.name, size: source.size, lastModified: source.lastModified }
     showRecording(audio, source.name)
     if (hasEngine && video && saved !== undefined) offerSave(video, source, saved)
     const range = selection()
     if (suggestedEnd && range && range.start + 1 <= audio.duration && range.end > audio.duration) {
-      end.value = format(audio.duration)
+      end.value = formatClipPosition(audio.duration)
     }
   } catch (error) {
     if (task.signal.aborted) return
@@ -159,10 +150,10 @@ function showRecording(audio: AudioBuffer, filename: string): void {
   const right = audio.getChannelData(audio.numberOfChannels - 1)
   peaks = wavePeaks([{ name: filename, left, right }])
   recording = { audio, name: filename.replace(/\.[^.]+$/, '') }
-  name.textContent = filename + ' · ' + format(audio.duration)
+  name.textContent = filename + ' · ' + formatClipPosition(audio.duration)
 }
 
-function format(seconds: number): string {
+export function formatClipPosition(seconds: number): string {
   if (!Number.isFinite(seconds)) return ''
   const ms = Math.floor(seconds * 1000 + 1e-7)
   return clock(ms / 1000) + (ms % 1000 ? '.' + String(ms % 1000).padStart(3, '0').replace(/0+$/, '') : '')
@@ -171,10 +162,10 @@ function format(seconds: number): string {
 function setupRange(): void {
   whole.onclick = () => setRange()
   part.onclick = () => {
-    const duration = recording?.audio.duration ?? 30
+    const duration = recording?.audio.duration
     setRange(Number.isFinite(parseSeconds(start.value) + parseSeconds(end.value))
       ? { start: parseSeconds(start.value), end: parseSeconds(end.value) }
-      : { start: 0, end: Math.min(30, duration) })
+      : { start: 0, end: duration ? Math.min(30, Math.max(1, Math.floor(duration / 2))) : 30 })
   }
   start.oninput = end.oninput = () => {
     suggestedEnd = false
@@ -197,8 +188,8 @@ function setRange(range?: ClipRange): void {
   part.setAttribute('aria-pressed', String(!!range))
   get('#clipTimes').hidden = !range
   if (range) {
-    start.value = format(range.start)
-    end.value = format(range.end)
+    start.value = formatClipPosition(range.start)
+    end.value = formatClipPosition(range.end)
   }
   update()
 }
@@ -227,7 +218,7 @@ function update(): void {
     try { framesFor(recording.audio, range) }
     catch (error) { warning.textContent = (error as Error).message }
   }
-  get('#clipLength').textContent = valid && range ? '共 ' + format(seconds) : ''
+  get('#clipLength').textContent = valid && range ? '共 ' + formatClipPosition(seconds) : ''
   setVideo(video, valid ? range : undefined, valid)
   get<HTMLButtonElement>('#showVideo').disabled = !valid
   submitButton.hidden = !recording
@@ -236,12 +227,8 @@ function update(): void {
   get('#clipAudio').hidden = !recording
   get('#clipPicker').textContent = recording ? '更換檔案' : '選擇錄音或影片'
   showWave(range)
-  const note = get('#micNote')
-  note.hidden = false
-  note.textContent = range && valid
-    ? '麥克風從按下錄音起收音 ' + format(seconds) + '，結束後自動分離。'
-    : '也可錄下現場合唱，整首最多錄 5 分鐘。停止後自動分離。'
-  record.disabled = !!reading || !valid
+  get('#clipNote').hidden = !!recording && !video && hasEngine
+  get('#clipEarlier').hidden = get('#clipLater').hidden = !recording
 }
 
 function showWave(range?: ClipRange): void {
@@ -250,26 +237,23 @@ function showWave(range?: ClipRange): void {
   const active = range && !warning.textContent
   const left = active ? range.start : 0
   const right = active ? range.end : duration
-  for (const el of [from, to, get('#clipEarlier'), get('#clipLater')]) el.hidden = !range
+  from.hidden = to.hidden = !range
+  setPreviewRange(duration, left, right)
   from.max = to.max = String(duration)
   from.value = String(left)
   to.value = String(right)
-  get('#clipRegion').style.left = left / duration * 100 + '%'
-  get('#clipRegion').style.right = (1 - right / duration) * 100 + '%'
+  const wave = get('#clipWave')
+  wave.style.setProperty('--start', left / duration * 100 + '%')
+  wave.style.setProperty('--end', right / duration * 100 + '%')
   get<HTMLButtonElement>('#clipEarlier').disabled = left === 0
   get<HTMLButtonElement>('#clipLater').disabled = right === duration
   drawWave(canvas, peaks, 0)
 }
 
-function recordingLimit(): number {
-  stopPreview()
-  const range = clip.hidden ? undefined : selection()
-  return range ? Math.round((range.end - range.start) * 1000) / 1000 : 300
-}
-
 function download(audio: AudioBuffer, title: string, range?: ClipRange): void {
   const link = document.createElement('a')
-  link.download = title.replace(/:/g, '-') + '.wav'
+  const suffix = range ? ' · ' + formatClipPosition(range.start) + '–' + formatClipPosition(range.end) : ''
+  link.download = (title + suffix).replace(/:/g, '-') + '.wav'
   link.href = URL.createObjectURL(encodeClip(toPCM(audio, range)))
   link.click()
   setTimeout(() => URL.revokeObjectURL(link.href), 60_000)

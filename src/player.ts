@@ -6,6 +6,8 @@ import { RATE, type Song } from './song'
 export class Player {
   private context?: AudioContext
   private engine?: BungeeNode
+  private meter?: AnalyserNode
+  private readonly samples = new Float32Array(1024)
   private pending?: Promise<BungeeNode>
   private tracks: Song['tracks'] = []
   private gains: number[] = []
@@ -19,9 +21,12 @@ export class Player {
   constructor(private changed: () => void, private failed: (message: string) => void) {}
 
   get time(): number {
-    return this.playing && this.engine
-      ? Math.min(this.duration, Math.max(0, this.engine.position() / RATE))
-      : this.position
+    if (!this.playing || !this.engine) return this.position
+    const t = this.engine.position() / RATE
+    if (!this.range) return Math.min(this.duration, Math.max(0,t))
+    // Bungee extrapolates between reports without wrapping the estimate.
+    const [a,b] = this.range
+    return a + Math.max(0,t-a) % (b-a)
   }
 
   load(song: Song, gains: number[]): void {
@@ -68,6 +73,20 @@ export class Player {
     this.changed()
   }
 
+  stop(): void {
+    this.pause()
+    this.seek(this.range?.[0] ?? 0)
+  }
+
+  // Measure post-fader audio, including solo, tempo and mute. No extra audio output.
+  outputLevel(): number {
+    if (!this.playing || !this.meter) return 0
+    this.meter.getFloatTimeDomainData(this.samples)
+    let power = 0
+    for (const x of this.samples) power += x * x
+    return Math.sqrt(power / this.samples.length)
+  }
+
   seek(seconds: number): void {
     const [min, max] = this.range ?? [0, this.duration]
     this.position = Math.max(min, Math.min(seconds, max - (this.range ? 1 / RATE : 0)))
@@ -99,6 +118,9 @@ export class Player {
     const engine = new BungeeNode(context, module)
     await engine.ready
     engine.node.connect(context.destination)
+    this.meter = context.createAnalyser()
+    this.meter.fftSize = this.samples.length
+    engine.node.connect(this.meter)
     engine.on('ended', () => {
       this.playing = false
       this.position = 0

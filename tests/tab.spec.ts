@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 import { vocalFile } from './vocalFile'
+import { expectSeparated, nextSeparation, openVideo } from './studio'
 
 // The isolated test browser can share only its own test tab. No remote media loads.
 test.beforeEach(async ({ page, baseURL }) => {
@@ -33,8 +34,7 @@ test.beforeEach(async ({ page, baseURL }) => {
     devices.getUserMedia = async () => { throw Error('Unexpected microphone request') }
   })
   await page.goto('/')
-  await page.locator('#search').fill('https://youtu.be/ZYXwvUtSrQ0')
-  await page.locator('#search').press('Enter')
+  await openVideo(page, 'https://youtu.be/ZYXwvUtSrQ0')
   await expect(page.locator('.clip-editor .timeline')).toBeVisible()
   failures.set(page, issues)
 })
@@ -136,9 +136,11 @@ for (const whole of [false, true]) {
       await drag(page, '[data-side=end]', -2)
     }
     // Act
+    const response = nextSeparation(page)
     await page.locator('.clip-record').click()
     await expect(page.locator('.clip-cancel')).toBeVisible()
-    await expect(page.getByRole('timer')).toBeVisible({ timeout: 9000 })
+    await expect(page.locator('.clip-buttons [role=timer]')).toBeVisible({ timeout: 9000 })
+    await expect(page.locator('#processing')).toBeHidden()
     // Assert
     await expect(page.locator('#library')).toBeHidden({ timeout: 32000 })
     expect(sent).toHaveLength(1)
@@ -148,8 +150,9 @@ for (const whole of [false, true]) {
     expect(selected).toBeGreaterThan(.65)
     expect(wrongRange).toBeLessThan(.65)
     expect(await tracks(page)).toEqual(['ended', 'ended'])
+    await expect(page.locator('#title')).toHaveText(whole ? '雙部練習' : '雙部練習 · 00:02–00:06')
     await expect(page.locator('#duration')).toHaveText(whole ? '0:08' : '0:04')
-    await expect(page.locator('#mixer .strip')).toHaveCount(3)
+    await expectSeparated(page, await response)
     await page.locator('#mixer input').nth(1).fill('0')
     await expect(page.locator('#mixer output').nth(1)).toHaveText('0%')
     await page.getByRole('button', { name: '重新選取片段' }).click()
@@ -174,7 +177,8 @@ test('test_recordClip_when_cancelled_then_releases_share_and_preserves_selection
   const y = (await timeline.boundingBox())!.y
   // Act
   await page.locator('.clip-record').click()
-  await expect(page.getByRole('timer')).toBeVisible({ timeout: 9000 })
+  await expect(page.locator('.clip-buttons [role=timer]')).toBeVisible({ timeout: 9000 })
+  await expect(page.locator('#processing')).toBeHidden()
   expect((await timeline.boundingBox())!.y).toBeCloseTo(y, 0)
   await page.keyboard.press('Escape')
   await expect(page.locator('.clip-listen')).toBeFocused()
@@ -221,18 +225,30 @@ test('test_recordClip_when_playback_stalls_then_discards_audio_and_keeps_range',
 test('test_recordClip_when_model_fails_then_retries_without_another_capture', async ({ page }) => {
   // Arrange
   const sent: Buffer[] = []
+  const modes: (string | null)[] = []
   await page.route('**/api/separate*', route => {
+    modes.push(new URL(route.request().url()).searchParams.get('acappella'))
     sent.push(route.request().postDataBuffer()!)
-    return route.fulfill({ status: 422, json: { detail: '測試分離失敗' } })
+    return route.fulfill({ status: 422, json: { detail: '測試分離失敗 ' + sent.length } })
   })
+  const advanced = page.locator('details#videoOptions')
+  await expect(advanced.locator('summary')).toHaveText('進階設定')
+  await expect(advanced).toHaveJSProperty('open', false)
   await drag(page, '[data-side=end]', -6)
   // Act
   await page.locator('.clip-record').click()
-  await expect(page.locator('#problem')).toHaveText('測試分離失敗', { timeout: 9000 })
+  await expect(page.locator('#problem')).toHaveText('測試分離失敗 1', { timeout: 9000 })
+  await expect(page.locator('#processing')).toBeHidden()
+  await expect(page.locator('#retryTake')).toHaveAccessibleName('重試')
+  await advanced.locator('summary').click()
+  const mode = advanced.getByRole('checkbox', { name: /清唱/ })
+  await expect(mode).not.toBeChecked()
+  await mode.check()
   await page.locator('#retryTake').click()
   // Assert
-  await expect(page.locator('#problem')).toHaveText('測試分離失敗')
+  await expect(page.locator('#problem')).toHaveText('測試分離失敗 2')
   await expect(page.locator('[data-time=end]')).toHaveValue('00:02')
+  expect(modes).toEqual(['false', 'true'])
   expect(sent).toHaveLength(2)
   expect(sent[0].equals(sent[1])).toBe(true)
   expect(await tracks(page)).toEqual(['ended', 'ended'])
@@ -241,16 +257,15 @@ test('test_recordClip_when_model_fails_then_retries_without_another_capture', as
 test('test_editor_when_pasting_timestamp_then_shows_selection_and_returns_to_sources', async ({ page }) => {
   // Arrange
   await page.locator('.clip-back').click()
-  await page.locator('#import').click()
-  await page.locator('#youtubeStart').click()
+  await expect(page.locator('#url')).toBeVisible()
   // Act
-  await page.locator('.clip-link input').fill('https://youtu.be/ZYXwvUtSrQ0?t=2&end=6')
-  await page.locator('.clip-link button').click()
+  await page.locator('#url').fill('https://youtu.be/ZYXwvUtSrQ0?t=2&end=6')
+  await page.locator('#youtubeStart').click()
   // Assert
   await expect(page.locator('[data-time=start]')).toHaveValue('00:02')
   await expect(page.locator('[data-time=end]')).toHaveValue('00:06')
   await page.locator('.clip-back').click()
-  await expect(page.locator('#youtubeStart')).toBeFocused()
+  await expect(page.locator('#url')).toBeFocused()
   expect(await tracks(page)).toEqual([])
 })
 
@@ -287,18 +302,53 @@ test('test_recordClip_when_silent_then_no_model_request', async ({ page }) => {
 
 test('test_editor_when_cancelling_analysis_then_returns_to_recorded_range', async ({ page }) => {
   // Arrange
+  let release!: () => void
+  const wait = new Promise<void>(resolve => { release = resolve })
+  let requests = 0
   const sent = page.waitForRequest(req => new URL(req.url()).pathname === '/api/separate')
   await page.route('**/api/separate*', async route => {
-    await page.locator('#retryTake').waitFor()
-    await route.abort()
+    requests++
+    await wait
+    await route.continue()
   })
   await drag(page, '[data-side=end]', -6)
-  await page.locator('.clip-record').click()
+  const record = page.locator('.clip-record')
+  await expect(record).toHaveText('錄製')
+  await expect(record).toHaveAccessibleName('錄製')
+  await record.click()
+  const recording = page.locator('.clip-buttons [role=timer]')
+  await expect(recording).toBeVisible({ timeout: 9000 })
+  await expect(recording).toHaveText(/00:0[01] *\/ *00:02/)
+  await expect(page.locator('#processing')).toBeHidden()
   await sent
+  await expect(recording).toBeHidden()
+  await expect(page.locator('#processing')).toBeVisible()
+  await expect(page.locator('#processingTitle')).toHaveText('雙部練習')
+  await expect(page.locator('#processingRange')).toHaveText(/00:00.*00:02/)
+  await expect(page.locator('#progress')).toHaveText('處理中')
+  await expect(page.locator('#cancel')).toHaveAccessibleName('取消等待')
+  await expect(page.locator('#waitTime')).toHaveText('00:00')
+  await expect(page.locator('#waitTime')).toHaveText(/00:0[1-9]/)
   // Act
   await page.locator('#cancel').click()
   // Assert
-  await expect(page.locator('#retryTake')).toBeVisible()
+  await expect(page.locator('#processing')).toBeHidden()
+  await expect(page.locator('#cancel')).toBeHidden()
+  await expect(page.locator('#retryTake')).toBeFocused()
   await expect(page.locator('[data-time=end]')).toHaveValue('00:02')
+  expect(await tracks(page)).toEqual(['ended', 'ended'])
+
+  // Act. Resume waiting while the first request is still pending.
+  const response = nextSeparation(page)
+  await page.locator('#retryTake').click()
+  await expect(page.locator('#processing')).toBeVisible()
+  release()
+
+  // Assert
+  const result = await response
+  await page.unrouteAll({ behavior: 'wait' })
+  expect(result.ok()).toBe(true)
+  expect(requests).toBe(1)
+  await expect(page.locator('#title')).toHaveText('雙部練習 · 00:00–00:02')
   expect(await tracks(page)).toEqual(['ended', 'ended'])
 })

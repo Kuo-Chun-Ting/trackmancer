@@ -26,7 +26,7 @@ export async function readPractice(signal: AbortSignal): Promise<Song> {
     const name = partName(tracks.length, practice.audio.length, practice.acappella)
     tracks.push({ name, left, right: left.slice() })
   }
-  return { title: practice.title, kind: 'separated', tracks }
+  return { title: practice.title, kind: 'separated', tracks, acappella: practice.acappella }
 }
 
 export function showSharing(song: Song): void {
@@ -66,9 +66,9 @@ export function showSharing(song: Song): void {
 }
 
 async function createPractice(song: Song, publish: boolean): Promise<Response> {
-  const { acappella, pcm } = song.recording!
+  const { pcm } = song.recording!
   const params = new URLSearchParams({
-    title: song.title, count: String(song.tracks.length), acappella: String(acappella), publish: String(publish)
+    title: song.title, count: String(song.tracks.length), acappella: String(!!song.acappella), publish: String(publish)
   })
   const res = await fetch('/api/practice?' + params, { method: 'POST', body: pcm })
   if (!res.ok) {

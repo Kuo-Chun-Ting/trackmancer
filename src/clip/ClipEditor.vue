@@ -12,7 +12,7 @@ import ClipTimeline from './ClipTimeline.vue'
 const props = defineProps<{
   initialLink: string
   previous?: VideoSelection
-  separate: (audio: AudioBuffer, title: string, selection: VideoSelection) => Promise<void>
+  separate: (audio: AudioBuffer, title: string, selection: VideoSelection, whole: boolean) => Promise<void>
 }>()
 const emit = defineEmits<{
   back: []
@@ -20,6 +20,7 @@ const emit = defineEmits<{
 }>()
 const link = ref(props.initialLink)
 const acappella = ref(props.previous?.acappella ?? false)
+let settingsVideo = props.previous?.videoId
 const previousPart = shallowRef<ClipRange>()
 const whole = computed(() => range.value.start === 0 && range.value.end === duration.value)
 const container = ref<HTMLElement>()
@@ -115,17 +116,6 @@ function adjustVolume(delta: number): void {
   volumeTimer = setTimeout(clearVolumeHint, 1200)
 }
 
-function handleSpace(event: KeyboardEvent): void {
-  if (event.key !== ' ' || !container.value?.getClientRects().length || recording.value || event.defaultPrevented || event.isComposing) return
-  if (event.metaKey || event.altKey || event.ctrlKey || event.shiftKey) return
-  const target = event.target
-  // Timeline handles use button elements for focus, but have no click action.
-  if (target instanceof Element && !target.closest('.timeline') &&
-      target.closest('button, input, textarea, select, [contenteditable], a[href], [role="button"]')) return
-  event.preventDefault()
-  if (!event.repeat && !container.value?.querySelector('[data-drag]')) listen()
-}
-
 function shortcut(event: KeyboardEvent): void {
   if (recording.value || !duration.value || event.metaKey || event.altKey || event.ctrlKey) return
   if (container.value?.querySelector('[data-drag]')) return
@@ -147,11 +137,14 @@ function cancel(): void {
   recording.value = false
   recordingPosition.value = undefined
   pause()
-  void nextTick(focusPlayback)
+  void nextTick(() => {
+    const retry = container.value?.querySelector<HTMLButtonElement>('#retryTake')
+    if (retry) retry.focus({ preventScroll: true })
+    else focusPlayback()
+  })
 }
 
 function release(): void {
-  window.removeEventListener('keydown', handleSpace)
   clearVolumeHint()
   clearInterval(timer)
   loading?.abort()
@@ -211,6 +204,8 @@ function updateDuration(seconds: number, requested?: ClipRange): void {
 }
 
 async function load(video: string, requested?: ClipRange, volume?: number): Promise<void> {
+  if (video !== settingsVideo) acappella.value = false
+  settingsVideo = video
   reset()
   const controller = new AbortController()
   loading = controller
@@ -238,7 +233,6 @@ async function load(video: string, requested?: ClipRange, volume?: number): Prom
     if (volume !== undefined) current.volume = volume
     player.value = current
     ready.value = true
-    window.addEventListener('keydown', handleSpace)
     timer = setInterval(update, 40)
     update()
     container.value?.focus({ preventScroll: true })
@@ -251,7 +245,7 @@ async function separateTake(): Promise<void> {
   pause()
   await props.separate(take.audio, take.title, {
     videoId: videoId.value, range: take.range, volume: take.volume, acappella: acappella.value
-  })
+  }, whole.value)
 }
 
 async function record(): Promise<void> {
@@ -275,9 +269,7 @@ async function record(): Promise<void> {
     })
     if (!controller.signal.aborted) {
       updateDuration(player.value.duration)
-      const { start, end } = range.value
-      const name = title + (whole.value ? '' : ' · ' + time(start) + '–' + time(end))
-      lastTake.value = { audio, title: name, range: range.value, volume }
+      lastTake.value = { audio, title, range: range.value, volume }
       await separateTake()
     }
   } catch (cause) {
@@ -358,16 +350,17 @@ function back(): void {
             <output>{{ volumeHint === undefined ? Math.round(length * 10) / 10 + ' 秒' : '音量 ' + volumeHint + '%' }}</output>
           </template>
           <!-- It stays down while recording. Disabling it would drop the focus, and Escape would no longer cancel. -->
-          <button type="button" class="clip-record" title="錄製並分離聲部" :disabled="!recording && (dragging || framePending)" :aria-pressed="recording" :aria-disabled="recording"
-            :aria-label="'錄製並分離聲部'" :aria-description="'錄製時請分享這個分頁和音訊，並留在本頁。'" @click="record">
+          <button type="button" class="clip-record" :disabled="!recording && (dragging || framePending)" :aria-pressed="recording" :aria-disabled="recording"
+            aria-label="錄製" aria-description="錄製時請分享這個分頁和音訊，並留在本頁。" @click="record">
             <svg viewBox="0 0 24 24" aria-hidden="true">
               <circle cx="12" cy="12" r="11" fill="none" stroke="currentColor" stroke-width="1.5" />
               <circle cx="12" cy="12" r="7.5" fill="currentColor" />
             </svg>
+            <span v-if="!recording">錄製</span>
           </button>
         </div>
       </ClipTimeline>
-      <div v-if="unrecordable" class="clip-notice" role="alertdialog" :aria-label="'錄製並分離聲部'">
+      <div v-if="unrecordable" class="clip-notice" role="alertdialog" aria-label="錄製">
         <p>請用電腦版 Chrome 開啟本機練習室，分享這個分頁並勾選音訊。</p>
         <button type="button" :aria-label="'關閉'" @click="dismissNotice"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M6 18 18 6" /></svg></button>
       </div>
@@ -379,12 +372,15 @@ function back(): void {
           <button id="videoWhole" type="button" :aria-pressed="whole" :disabled="duration > MAX_AUDIO_SECONDS" @click="chooseWhole">整首</button>
           <button id="videoPart" type="button" :aria-pressed="!whole" @click="choosePart">選一段</button>
         </div>
-        <label><input v-model="acappella" type="checkbox">清唱，沒有伴奏</label>
+        <details id="videoOptions">
+          <summary>進階設定</summary>
+          <label><input v-model="acappella" type="checkbox">清唱，沒有伴奏</label>
+        </details>
       </div>
       <p v-if="videoId && duration > MAX_AUDIO_SECONDS">影片超過 10 分鐘，請拖曳選取要練的片段。</p>
-      <p v-if="videoId" class="clip-tip">按紅鍵，分享這個分頁和音訊，錄完會自動分離。<br>僅限獲准錄製及分離的內容。</p>
+      <p v-if="videoId" class="clip-tip">錄製時請分享目前分頁和音訊。僅限獲准錄製及分離的內容。</p>
       <button v-if="!recording && lastTake?.range === range" id="retryTake" type="button"
-        @click="separateTake">重新分離剛才的錄音</button>
+        aria-description="沿用剛才的錄音" @click="separateTake">重試</button>
       <button type="button" id="youtubeLocal" @click="emit('local', link, duration && !whole ? range : undefined)">改用本機錄音</button>
     </div>
     <p v-if="error" class="clip-error" role="alert">{{ messages[error] }}</p>
@@ -392,14 +388,14 @@ function back(): void {
 </template>
 
 <style scoped>
-.clip-editor { padding: 12px 22px 20px; outline: none; }
-.selecting { padding-block: 16px 22px; }
+.clip-editor { padding: 10px var(--gutter) 16px; outline: none; }
+.selecting { padding-block: 6px 12px; }
 .selecting header button { color: var(--label-2); font-weight: 400; }
 .selecting header button:hover { color: var(--label); }
-header { border: 0; display: grid; min-height: 44px; grid-template-columns: 1fr auto 1fr; align-items: center; margin-bottom: 9px; }
+header { padding: 0; height: auto; gap: 4px; border: 0; display: grid; min-height: 44px; grid-template-columns: 1fr auto 1fr; align-items: center; margin-bottom: 9px; }
 h2 { grid-column: 2; font-size: 17px; margin: 0; letter-spacing: -.02em; }
-button, input { color: var(--label); font: inherit; background: var(--fill); border: none; border-radius: 22px; min-height: 44px; font-size: 15px; }
-button { padding: 0 16px; cursor: pointer; font-weight: 550; }
+button, input { color: var(--label); font: inherit; background: var(--fill); border: none; border-radius: 7px; min-height: 44px; font-size: 15px; }
+button { width: auto; height: auto; padding: 0 16px; cursor: pointer; font-weight: 550; }
 header button { color: var(--accent); background: transparent; padding: 0; font-size: 14px; }
 header button { justify-self: end; }
 header .clip-back { justify-self: start; margin-left: -4px; display: flex; align-items: center; }
@@ -409,14 +405,20 @@ header .clip-back { justify-self: start; margin-left: -4px; display: flex; align
 .clip-link button { border-radius: 12px; }
 .player-host { width: 100%; min-height: 200px; aspect-ratio: 16/9; background: var(--fill); border-radius: 12px; overflow: hidden; }
 .player-host :deep(iframe) { border: none; display: block; width: 100%; height: 100%; min-height: 200px; }
-.clip-buttons { margin-top: 24px; align-items: center; font-size: 13px; color: var(--label-2); font-variant-numeric: tabular-nums; }
+.clip-buttons { margin-top: 18px; align-items: center; font-size: 13px; color: var(--label-2); font-variant-numeric: tabular-nums; }
 .clip-buttons button { background: transparent; min-height: 36px; height: 36px; padding: 0; }
 .clip-buttons :is(.clip-listen,.clip-record) { width: 36px; display: grid; place-items: center; }
-.clip-buttons .clip-listen { background: var(--fill); margin-left: -5px; }
+.clip-buttons .clip-listen { background: var(--fill); margin-left: 0; }
 .clip-buttons .clip-stop { width: 32px; height: 32px; min-height: 32px; margin-left: -4px; display: grid; place-items: center; background: var(--fill); }
 .clip-stop svg { width: 14px; height: 14px; }
 .clip-buttons .clip-stop:disabled { color: var(--label-3); opacity: 1; }
-.clip-buttons .clip-record { color: light-dark(#df2831,#ff6961); margin-right: -4px; }
+.clip-buttons .clip-record { color: #ff826c; }
+.clip-buttons .clip-record[aria-pressed=false] {
+  flex: none; width: auto; padding-inline: 12px; display: flex; gap: 7px;
+  background: #ee785e; color: #190e0c; font-size: 14px;
+}
+.clip-buttons .clip-record[aria-pressed=false]:enabled:hover { background: #ff8c71; }
+.clip-buttons .clip-record[aria-pressed=false] svg { width: 18px; height: 18px; }
 .clip-listen svg { width: 20px; height: 20px; }
 .clip-record svg { width: 24px; height: 24px; }
 .clip-listen:enabled:hover, .clip-stop:enabled:hover, .clip-record:enabled:hover { background: var(--fill-2); }
@@ -429,7 +431,7 @@ time, strong { color: var(--label); font-size: 14px; font-weight: 550; }
 .clip-record[aria-pressed=true] svg { animation: glow 2.4s ease-in-out infinite; }
 @keyframes glow { 50% { opacity: .45; } }
 @media (prefers-reduced-motion: reduce) { .clip-record[aria-pressed=true] svg { animation: none; } }
-.primary { background: var(--accent-fill); color: white; }
+.primary { background: var(--accent-fill); color: #19191b; }
 .primary:enabled:hover { background: var(--accent-fill-hover); }
 button:disabled { opacity: .5; cursor: default; }
 button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
@@ -445,14 +447,25 @@ p { text-align: center; font-size: 13px; line-height: 1.5; color: var(--label-2)
 .clip-settings { margin-top:14px; justify-content:space-between; flex-wrap:wrap; }
 .clip-settings div { display:flex; gap:3px; padding:3px; border-radius:10px; background:var(--fill); }
 .clip-settings button { font-size:14px; min-height:34px; border-radius:8px; padding:0 15px; }
-.clip-settings [aria-pressed=true] { color:var(--accent); background:white; box-shadow:0 1px 3px #0002; }
+.clip-settings [aria-pressed=true] { color:#201e1d; background:#eee6d7; box-shadow:0 1px 3px #0002; }
 .clip-settings label { font-size:14px; }
-.clip-settings input { accent-color:var(--accent); margin:0; width:18px; height:18px; min-height:0; }
-#retryTake { display:block; margin:10px auto; }
+.clip-settings input { appearance: auto; accent-color:var(--accent); margin:0; width:18px; height:18px; min-height:0; }
+#videoOptions { text-align: right; color: var(--label-2); font-size: 13px; }
+#videoOptions summary { cursor: pointer; padding-block: 10px; }
+#videoOptions label { color: var(--label); padding-block: 6px; }
+.clip-settings:has(details[open]) { align-items: flex-start; }
+#retryTake { display: block; margin: 10px auto 0; min-height: 36px; font-size: 14px; }
 #youtubeLocal { display:block; margin:6px auto 0; background:none; color:var(--accent); font-size:13px; min-height:32px; }
 @media(max-width:415px) {
   .clip-buttons { gap:5px; }
+  .clip-buttons .clip-record[aria-pressed=false] { gap: 4px; padding-inline: 8px; font-size: 13px; }
+  .clip-buttons > span:not([role=status]), .clip-buttons output { flex: none; white-space: nowrap; }
+  .clip-buttons:has(.clip-record[aria-pressed=false]) { flex-wrap: wrap; }
+  .clip-settings details[open] { margin-left: auto; }
   .clip-settings button { padding:0 9px; }
   .clip-buttons time, .clip-buttons strong, .clip-buttons output { font-size:12px; }
+}
+@media(max-width:365px) {
+  .clip-buttons .clip-record[aria-pressed=false] svg { display:none; }
 }
 </style>

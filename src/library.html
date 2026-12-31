@@ -1,0 +1,142 @@
+<dialog id="library" aria-labelledby="libTitle">
+  <div class="panelHead">
+    <button id="libBack" aria-label="返回"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2"/></svg></button>
+    <h2 id="libTitle">加入歌曲</h2>
+    <button class="close" aria-label="關閉" data-icon="close"></button>
+  </div>
+  <div id="options">
+    <section id="regular">
+      <div id="sources">
+        <form id="videoLink" aria-labelledby="videoHeading" novalidate>
+          <h3 id="videoHeading">
+            <svg aria-hidden="true" viewBox="0 0 32 24"><rect y="2" width="32" height="20" rx="6" fill="#ef493e"/><path d="M13 7.5V16.5L21 12Z" fill="#fff"/></svg>
+            YouTube
+          </h3>
+          <label class="sourceField" for="url"><i data-icon="link"></i>
+            <input id="url" type="text" aria-label="YouTube 連結" aria-describedby="badLink videoNotice"
+              inputmode="url" enterkeyhint="go" spellcheck="false" placeholder="貼上 YouTube 連結" autocomplete="off">
+          </label>
+          <button class="primary" id="youtubeStart" type="submit">載入影片</button>
+          <p class="error" role="alert" id="badLink"></p>
+          <p class="sourceNote" id="videoNotice">錄音需使用電腦版 Chrome</p>
+        </form>
+        <div id="fileSource" role="group" aria-labelledby="fileHeading">
+          <h3 id="fileHeading">
+            <svg aria-hidden="true" viewBox="0 0 32 24">
+              <path d="M1 4Q1 1 4 1H12L15 4H27Q30 4 30 7V20H1Z" fill="#b98952"/>
+              <rect x="4" y="6" width="23" height="12" rx="1.5" fill="#fff1da"/>
+              <path d="M1 9H31L29.5 20Q29.3 23 26 23H5Q2 23 1.8 20Z" fill="#e7bc7c"/>
+            </svg>
+            上傳檔案
+          </h3>
+          <input id="files" type="file" accept="audio/*,video/*,.wav,.flac,.m4a,.aac,.mp3,.mp4,.mov,.mid,.midi,.ogg,.webm" multiple hidden>
+          <label id="dropzone" class="sourceField" for="files">
+            <i data-icon="upload"></i><span>將檔案拖到這裡</span>
+          </label>
+          <button class="primary" id="picker" aria-describedby="fileInfo">選擇檔案</button>
+          <div class="fileFoot">
+            <span id="fileInfo">音訊、影片、分軌、MIDI · <span>上限 120 MiB</span></span>
+            <details id="fileOptions">
+              <summary>進階設定</summary>
+              <div class="settings">
+                <label><input type="checkbox" id="trimLocal" checked>先選段再處理</label>
+                <label id="voiceMode"><input type="checkbox" id="acappella">清唱，沒有伴奏</label>
+              </div>
+            </details>
+          </div>
+        </div>
+      </div>
+      <div class="demoRow">
+        <div class="recordArt" aria-hidden="true">
+          <div class="lp"></div><div class="jacket"><b>HOW<br>LONG<br>CHOIR</b></div>
+        </div>
+        <div class="demoName"><strong>How Long Choir</strong><small>真人和聲 · 4 軌 · 0:32</small></div>
+        <button type="button" id="openSong" data-icon="play">試聽示範曲</button>
+      </div>
+      <details id="collection" hidden>
+        <summary>搜尋曲庫</summary>
+        <form id="finder" role="search">
+          <label class="sourceField" data-icon="search">
+            <input id="search" type="search" aria-label="搜尋曲庫" placeholder="輸入曲名" autocomplete="off">
+          </label>
+          <div id="matches" hidden></div>
+        </form>
+      </details>
+      <div id="offline" hidden>
+        <p>單曲分離和 YouTube 錄音需啟動本機版。</p>
+        <a id="goLocal" href="http://localhost:8765/" target="_blank" rel="noreferrer" hidden>開啟本機練習室 ↗</a>
+        <p id="fileHelp" hidden>若無法開啟，請雙擊「啟動練習室.command」。</p>
+      </div>
+    </section>
+    <div id="youtubeEditor" hidden></div>
+    <fieldset id="clip" hidden>
+      <div id="handoff" hidden>
+        <a id="clipStudio" target="_blank" rel="noreferrer">在本機版開啟影片並選段 ↗</a>
+        <p>若打不開，請先雙擊「啟動練習室.command」，再點一次上方連結。</p>
+      </div>
+      <div id="videoTools">
+        <button id="showVideo" type="button" data-icon="play" aria-controls="clipVideo"><span>預覽 YouTube</span></button>
+        <a id="openVideo" target="_blank" rel="noreferrer">到 YouTube 開啟 ↗</a>
+      </div>
+      <div id="clipVideo"></div>
+      <div class="cutInfo">
+        <strong id="clipName" role="status"></strong>
+        <div class="clipModes" role="group" aria-label="練習範圍">
+          <button id="clipWhole" aria-pressed="true">整首</button>
+          <button id="clipPart" aria-pressed="false">選一段</button>
+        </div>
+      </div>
+      <div id="clipAudio" hidden>
+        <div id="clipWave">
+          <canvas aria-hidden="true"></canvas>
+          <div id="clipRegion"></div>
+          <div id="clipCursor"></div>
+          <input type="range" min="0" step="0.01" id="clipScrub" aria-label="試聽位置">
+          <input type="range" min="0" step="0.1" id="clipFrom" aria-label="調整選段起點">
+          <input type="range" min="0" step="0.1" id="clipTo" aria-label="調整選段終點">
+        </div>
+        <div class="clipActions">
+          <button id="listenClip" aria-label="試聽錄音" aria-keyshortcuts="Space" aria-pressed="false" data-icon="play" disabled></button>
+          <button id="clipStop" aria-label="停止試聽" title="停止並回到起點" disabled>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3" /></svg>
+          </button>
+          <time id="clipTime"></time>
+          <label class="monitor" data-icon="volume">
+            <input id="clipMonitor" type="range" min="0" max="100" value="100" aria-label="試聽音量">
+          </label>
+        </div>
+      </div>
+      <div id="clipTimes" hidden>
+        <label>起點<input id="clipStart" autocomplete="off" maxlength="12" placeholder="0:00"></label>
+        <label>終點<input id="clipEnd" autocomplete="off" maxlength="12" placeholder="0:30"></label>
+        <span id="clipLength"></span>
+        <button id="clipEarlier" aria-label="整段提前五秒">−5 秒</button>
+        <button id="clipLater" aria-label="整段延後五秒">+5 秒</button>
+      </div>
+      <p id="clipWarning" role="alert"></p>
+      <p id="clipNote"></p>
+      <div id="clipSource">
+        <button id="clipPicker">選擇錄音或影片</button>
+        <input id="clipFile" type="file" accept="audio/*,video/mp4,video/quicktime,.mp4,.mov,.m4a,.wav,.mp3,.webm,.flac" hidden>
+        <details id="localVoiceMode">
+          <summary>進階設定</summary>
+          <label><input type="checkbox" id="localAcappella">清唱，沒有伴奏</label>
+        </details>
+      </div>
+      <button id="rememberClip" hidden></button>
+      <span id="savedStatus" role="status"></span>
+      <button id="clipSubmit" class="primary" disabled>分離聲部</button>
+    </fieldset>
+  </div>
+  <section id="processing" hidden tabindex="-1" aria-describedby="progress">
+    <h2 id="processingTitle"></h2>
+    <p id="processingRange"></p>
+    <div class="activity" role="progressbar" aria-labelledby="progress"></div>
+    <div class="elapsed">
+      <span id="progress" role="status"></span>
+      <time id="waitTime" role="timer" aria-label="已等候"></time>
+    </div>
+    <button id="cancel" type="button">取消等待</button>
+  </section>
+  <p id="problem" role="alert"></p>
+</dialog>
