@@ -19,7 +19,7 @@ docker compose ps
 - 查看啟動紀錄用 `docker compose logs -f web`。停止服務用 `docker compose down`，電腦上的曲庫仍會保留。
 - 要更換連接埠或曲庫，在專案根目錄的 `.env` 分行填入 `PORT=8766` 或 `TRACKMANCER_LIBRARY=/你的曲庫絕對路徑`，再執行 `docker compose up -d`。離線練習頁的本機入口固定指向 8765。
 
-容器只對本機開放，唯讀掛載 `library/`。使用者錄音、私人曲庫、雲端憑證都不會複製進映像。詳見[部署說明](SETUP.md#本機部署方式)。
+容器只對本機開放，唯讀掛載 `library/`。使用者錄音、私人曲庫、雲端憑證都不會複製進映像。若要分別架設靜態網站和 API，請看[前後端分開部署](SETUP.md#前後端分開部署)與[雲端待辦](SETUP.md#雲端待辦)。
 
 ## 開始練唱
 
@@ -66,7 +66,7 @@ docker compose ps
 
 這台 Mac 已安裝分離引擎。服務關閉後，雙擊 [啟動練習室.command](啟動練習室.command) 並保留終端機視窗。結束時按 Control+C。服務僅監聽 127.0.0.1。其他裝置開啟同一個本機網址，無法連到這台電腦。
 
-在新的 Apple Silicon Mac 上，解壓縮完整套件後需要 [uv](https://docs.astral.sh/uv/getting-started/installation/)。第一次啟動會下載 Python 3.11、相依套件和模型。使用既有原始碼時可執行 `bash server/setup.sh`。已安裝完成的本機練唱不需雲端帳號。離線版可選曲、匯入分軌或 MIDI、裁切錄音及下載 WAV。單曲分離、分頁錄音和匯出分離後的練習網頁需本機版。
+在新的 Apple Silicon Mac 上，解壓縮完整套件後需要 [uv](https://docs.astral.sh/uv/getting-started/installation/)。第一次啟動會下載 Python 3.11、相依套件和模型。從原始碼安裝時，執行 `bash server/setup.sh`、`npm ci` 和 `npm run build`。升級本機版時也要重新打包前端，確保首頁與 API 版本一致。已安裝完成的本機練唱不需雲端帳號。離線版可選曲、匯入分軌或 MIDI、裁切錄音及下載 WAV。本機版和已設定 API 的網頁版都能分離單曲及匯出練習頁。分頁錄音限本機版。
 
 ### 自動分離的限制
 
@@ -116,6 +116,7 @@ npm run test:all
 - `tests.prepare_voices` 預設用 M1 與 M3 混成 8 秒 WAV 和 WebM。另準備六組雙聲部給混音和匯出測試。產物放在 Git 忽略的 `tests/fixtures/voices/`。
 - 另用已授權的帶伴奏錄音測試時，先將 `VOCAL_HARMONY_WAV` 設為已確認有重疊和聲的本機 WAV 路徑，執行 `.venv/bin/python -m tests.prepare_voices "$VOCAL_HARMONY_WAV" --start 4`。選段及錄音使用第 4 到 12 秒，Chrome 匯入使用整份錄音。指令會覆寫上次產生的測試片段。私人錄音不隨專案發佈。更換歌曲可能改變模型回報的聲部數。
 - `npm test` 在 `.test-dist/` 打包並跑前端測試。`npm run test:engine` 使用這份檔案，跑 Python 和瀏覽器測試。Playwright 自行啟動臨時曲庫與 `http://localhost:18765/`，占用時停止，不共用日常練習室。只驗證貼上連結、離線跳轉與匯入時，用 `npx playwright test -c playwright.engine.config.ts --project vocals`。
+- `npm run test:deployment` 會打包兩個版本，在 18971 和 18972 埠測試跨域分離、gzip 回傳、混音與斷網重開。也可單獨執行 `.venv/bin/python -m pytest -q tests/test_deployment.py` 驗證 API 設定、來源和無損傳輸。
 - `.venv/bin/python -m tests.choir --strict` 可單獨量測真人聲部分離。完整指令 `npm run test:all` 會跑完各階段，任一階段失敗即回傳非零結束碼。
 - 只檢查網址、時間選段及混音增益邏輯時，可用 `npx playwright test tests/clip.spec.ts tests/mix.spec.ts --project unit`。指針測試會讀取已準備好的真人和聲 WAV。
 

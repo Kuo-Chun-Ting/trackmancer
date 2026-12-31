@@ -1,3 +1,4 @@
+import { deployment, postAudio } from './api'
 import { partName } from './separation'
 import { RATE, type Song } from './song'
 import { get } from './ui'
@@ -5,7 +6,6 @@ import { get } from './ui'
 type Practice = { title: string; acappella: boolean; scale: number; audio: string[] }
 const embedded = document.getElementById('practice')
 export const practice: Practice | null = embedded ? JSON.parse(embedded.textContent!) : null
-const canPublish = !!document.querySelector('meta[name="trackmancer-share"][content="s3"]')
 
 export async function readPractice(signal: AbortSignal): Promise<Song> {
   if (!practice) throw new Error('找不到練習曲。')
@@ -36,7 +36,7 @@ export function showSharing(song: Song): void {
   status.textContent = ''
   get('#sharing').hidden = !song.recording
   local.disabled = remote.disabled = false
-  remote.hidden = !canPublish
+  remote.hidden = !deployment.sharing
   local.onclick = remote.onclick = null
   if (!song.recording) return
   local.onclick = () => void save(false)
@@ -70,10 +70,10 @@ async function createPractice(song: Song, publish: boolean): Promise<Response> {
   const params = new URLSearchParams({
     title: song.title, count: String(song.tracks.length), acappella: String(!!song.acappella), publish: String(publish)
   })
-  const res = await fetch('/api/practice?' + params, { method: 'POST', body: pcm })
+  const res = await postAudio('practice?' + params, pcm)
   if (!res.ok) {
     const message = await res.json().catch(() => null)
-    throw new Error(message?.detail || '無法匯出，請確認本機練習室仍在執行。')
+    throw new Error(message?.detail || '無法匯出，請稍後再試。')
   }
   return res
 }

@@ -1,12 +1,11 @@
+import { deployment, postAudio } from './api'
 import { MAX_BYTES } from './importer'
 import { ANALYSIS_RATE as analysisRate, toPCM } from './clip/pcm'
 import type { ClipRange } from './clip/selection'
 import { MAX_VOICES, RATE, type Song } from './song'
 
-export const hasEngine = !!document.querySelector('meta[name="trackmancer-engine"][content="local"]')
-
 export async function separateSong(file: File, acappella: boolean, signal: AbortSignal): Promise<Song> {
-  if (!hasEngine) {
+  if (!deployment.canSeparate) {
     throw new Error(`單曲自動分離需使用本機版。離線版可直接選曲、載入 2 至 ${MAX_VOICES} 個聲部音檔或一份 MIDI。`)
   }
   const audio = await decodeRecording(file)
@@ -17,13 +16,10 @@ export async function separateBuffer(audio: AudioBuffer, title: string, acappell
   signal: AbortSignal, range?: ClipRange): Promise<Song> {
   signal.throwIfAborted()
   const pcm = toPCM(audio, range)
-  const res = await fetch('/api/separate?acappella=' + acappella, {
-    method: 'POST', headers: { 'Content-Type': 'application/octet-stream' },
-    body: pcm, signal
-  })
+  const res = await postAudio('separate?acappella=' + acappella, pcm, signal)
   if (!res.ok) {
     const info = await res.json().catch(() => null)
-    throw new Error(info?.detail || '分離服務無法處理這首歌。請確認本機服務仍在執行。')
+    throw new Error(info?.detail || '分離服務無法處理這首歌，請稍後再試。')
   }
   const count = Number(res.headers.get('X-Parts'))
   const frames = Math.ceil(pcm.length / 2 * RATE / analysisRate)

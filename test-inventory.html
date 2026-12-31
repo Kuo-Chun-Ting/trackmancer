@@ -410,7 +410,7 @@
         <article data-test="test_sharing_when_configured_then_publish_is_enabled_after_separation">
           <h2>分享設定完整時顯示建立連結按鈕</h2>
           <dl>
-            <dt>Arrange</dt><dd>由獨立程序以測試用儲存空間與區域產生本機首頁。分離前「建立分享連結」按鈕隱藏。</dd>
+            <dt>Arrange</dt><dd>模擬 /api/config 回報已設定分享，重新載入首頁。分離前「建立分享連結」按鈕隱藏。</dd>
             <dt>Act</dt><dd>從測試曲庫選取真人二部和聲並執行分離。</dd>
             <dt>Assert</dt><dd>「建立分享連結」按鈕可見且啟用。測試不執行上傳。</dd>
           </dl>
@@ -420,7 +420,7 @@
           <dl>
             <dt>Arrange</dt><dd>在本機分離《二部和聲》真人混音，未設定雲端分享。</dd>
             <dt>Act</dt><dd>下載網頁並離線開啟。匯入前、後兩段錄音，回到原曲後重整。獨聽第一條人聲、最後一軌歸零並播放。</dd>
-            <dt>Assert</dt><dd>未設定分享時，本機版隱藏「建立分享連結」。匯出後可見離線版本與本機入口。重整後載入原曲，沒有本機引擎標記、匯出控制或網路請求。最後一軌靜音，其餘維持 80%，播放進度超過 0.1 秒。</dd>
+            <dt>Assert</dt><dd>未設定分享時，本機版隱藏「建立分享連結」。匯出後可見離線版本與本機入口。重整後載入原曲，沒有匯出或發布按鈕，也沒有網路請求。最後一軌靜音，其餘維持 80%，播放進度超過 0.1 秒。</dd>
           </dl>
         </article>
         <article data-test="test_clip_when_link_matches_local_video_then_separates_only_selected_samples">
@@ -464,13 +464,23 @@
           </dl>
         </article>
       </section>
+      <section class="scope" data-name="前後端分開部署" data-file="tests/deployment.spec.ts">
+        <article data-test="test_deployment_when_using_remote_api_then_separates_and_exports_offline">
+          <h2>分離、播放與離線練習</h2>
+          <dl>
+            <dt>Arrange</dt><dd>在 18971 開啟前端，以 18972 提供 API。選取 M1 與 M3 前四秒的真人和聲混音。</dd>
+            <dt>Act</dt><dd>確認送出前未上傳，分離後將一軌靜音並播放，再匯出網頁、斷網重開。</dd>
+            <dt>Assert</dt><dd>只呼叫分離與匯出 API，各一次並以 gzip 傳回。隱藏本機曲庫與發布功能，離線檔保留所有音軌且未連網。</dd>
+          </dl>
+        </article>
+      </section>
       <section class="scope" data-name="Docker 部署" data-file="tests/docker_smoke.py">
         <article data-test="check_studio">
           <h2>從真人和聲混音分離到離線練習頁</h2>
           <dl>
             <dt>Arrange</dt><dd>以獨立的本機埠啟動容器，將 How Long Choir 的 M1 與 M3 前四秒混成一首歌。</dd>
-            <dt>Act</dt><dd>讀取首頁與曲庫，以一般模式分離混音，匯出練習頁並解碼內嵌的 FLAC。</dd>
-            <dt>Assert</dt><dd>只有首頁帶本機引擎標記。曲庫回傳清單，分出二至四條人聲和一條伴奏，重組最大誤差不超過 10⁻⁶。匯出的各軌皆為 24 kHz，縮放後與原分軌的誤差不超過一個 16 位元取樣單位。</dd>
+            <dt>Act</dt><dd>讀取首頁、設定、健康狀態和曲庫，以一般模式分離混音，匯出練習頁並解碼內嵌的 FLAC。</dd>
+            <dt>Assert</dt><dd>首頁沒有內嵌練習資料。本機分離回應未壓縮。設定回傳分享開關，健康檢查回傳 204。曲庫回傳清單，分出二至四條人聲和一條伴奏，重組最大誤差不超過 10⁻⁶。匯出的各軌皆為 24 kHz，縮放後與原分軌的誤差不超過一個 16 位元取樣單位。</dd>
           </dl>
         </article>
       </section>
@@ -486,6 +496,96 @@
       </section>
     </section>
     <section class="level" data-name="整合測試">
+      <section class="scope" data-name="部署設定、來源與壓縮" data-file="tests/test_deployment.py">
+        <article data-test="test_create_app_when_setting_is_missing_or_inexact_then_raises_value_error" data-count="11">
+          <h2>拒絕不完整的部署設定</h2>
+          <dl>
+            <dt>Arrange</dt><dd>省略一個設定，或在主機、來源中放入萬用字元、路徑、預設埠等錯誤值。</dd>
+            <dt>Act</dt><dd>建立服務。</dd>
+            <dt>Assert</dt><dd>啟動時回報設定錯誤。</dd>
+          </dl>
+        </article>
+        <article data-test="test_create_app_when_frontend_origin_is_exact_then_allows_preflight" data-count="3">
+          <h2>允許指定網頁的跨域預檢</h2>
+          <dl>
+            <dt>Arrange</dt><dd>使用 HTTPS 網站或本機測試網址。</dd>
+            <dt>Act</dt><dd>以指定來源詢問能否 POST 音訊。</dd>
+            <dt>Assert</dt><dd>允許指定來源、POST 和 Content-Type。</dd>
+          </dl>
+        </article>
+        <article data-test="test_create_app_when_deployed_separately_then_omits_local_routes" data-count="4">
+          <h2>分開部署只提供必要的 API</h2>
+          <dl>
+            <dt>Arrange</dt><dd>指定前端網址和 API 主機。</dd>
+            <dt>Act</dt><dd>嘗試讀取首頁、本機設定、曲庫和錄音。</dd>
+            <dt>Assert</dt><dd>全部回傳 404。</dd>
+          </dl>
+        </article>
+        <article data-test="test_check_request_when_sender_is_frontend_then_returns_readable_size_error" data-count="2">
+          <h2>前端可讀取 API 錯誤</h2>
+          <dl>
+            <dt>Arrange</dt><dd>使用指定來源。</dd>
+            <dt>Act</dt><dd>向分離、匯出端點送出空資料。</dd>
+            <dt>Assert</dt><dd>收到 413，跨域回應允許讀取 X-Parts。</dd>
+          </dl>
+        </article>
+        <article data-test="test_check_request_when_sender_is_not_frontend_then_refuses_upload" data-count="6">
+          <h2>拒絕來源不符的上傳</h2>
+          <dl>
+            <dt>Arrange</dt><dd>省略來源、使用其他網域或 API 自身網址。</dd>
+            <dt>Act</dt><dd>向分離和匯出端點送出請求。</dd>
+            <dt>Assert</dt><dd>拒絕請求並回傳 403，不授予跨域讀取權。</dd>
+          </dl>
+        </article>
+        <article data-test="test_check_request_when_running_locally_then_accepts_only_same_origin">
+          <h2>本機版維持同源限制</h2>
+          <dl>
+            <dt>Arrange</dt><dd>不設定外部網址。</dd>
+            <dt>Act</dt><dd>從本機及其他網站分別送出空的分離請求。</dd>
+            <dt>Assert</dt><dd>本機收到長度錯誤，外站收到 403。</dd>
+          </dl>
+        </article>
+        <article data-test="test_split_recording_when_client_negotiates_compression_then_preserves_float32" data-count="2">
+          <h2>無損傳回浮點音軌</h2>
+          <dl>
+            <dt>Arrange</dt><dd>以 M1、M3 的混音送出請求，模型替身回傳三組真人和聲的 Float32 資料。</dd>
+            <dt>Act</dt><dd>分別要求 gzip 和未壓縮回應。</dd>
+            <dt>Assert</dt><dd>編碼符合請求，軌數正確，瀏覽器解碼方式還原的每個位元組都與原始資料相同。</dd>
+          </dl>
+        </article>
+        <article data-test="test_practice_when_deployed_separately_then_never_publishes">
+          <h2>遠端禁止發布</h2>
+          <dl>
+            <dt>Arrange</dt><dd>模擬已配置分享空間的分開部署服務。</dd>
+            <dt>Act</dt><dd>要求直接發布網頁。</dd>
+            <dt>Assert</dt><dd>回傳 403。</dd>
+          </dl>
+        </article>
+        <article data-test="test_health_when_deployed_separately_then_accepts_only_api_host" data-count="2">
+          <h2>健康檢查只接受 API 主機</h2>
+          <dl>
+            <dt>Arrange</dt><dd>啟用分開部署。</dd>
+            <dt>Act</dt><dd>以指定網域和 localhost 請求健康狀態。</dd>
+            <dt>Assert</dt><dd>分別收到 204 和 400。</dd>
+          </dl>
+        </article>
+        <article data-test="test_local_config_when_storage_settings_differ_then_reports_sharing" data-count="2">
+          <h2>本機分享設定</h2>
+          <dl>
+            <dt>Arrange</dt><dd>有儲存空間名稱，分別提供與省略區域。</dd>
+            <dt>Act</dt><dd>讀取本機設定。</dd>
+            <dt>Assert</dt><dd>只有設定完整時才開放分享。</dd>
+          </dl>
+        </article>
+        <article data-test="test_home_when_running_locally_then_serves_page_unchanged">
+          <h2>本機原樣送出首頁</h2>
+          <dl>
+            <dt>Arrange</dt><dd>準備測試頁面。</dd>
+            <dt>Act</dt><dd>向本機服務請求首頁。</dd>
+            <dt>Assert</dt><dd>內容逐位元組相同，並禁止嵌入其他網頁。</dd>
+          </dl>
+        </article>
+      </section>
       <section class="scope" data-name="匯出和分享權限" data-file="tests/test_practice.py">
         <article data-test="test_practice_when_exporting_locally_then_never_publishes_without_opt_in">
           <h2>本機匯出與拒絕條件</h2>
@@ -500,7 +600,7 @@
           <dl>
             <dt>Arrange</dt><dd>從兩組或三組不同的真人二部和聲各取 1 秒，模擬儲存空間及上傳結果。</dd>
             <dt>Act</dt><dd>從允許來源明確請求分享。</dd>
-            <dt>Assert</dt><dd>只回傳測試網址。上傳函式僅呼叫一次，內容為含音訊的靜態播放器，沒有本機引擎標記。</dd>
+            <dt>Assert</dt><dd>只回傳測試網址。上傳函式僅呼叫一次，內容為含音訊的靜態播放器。限時連結回應禁止快取。</dd>
           </dl>
         </article>
       </section>

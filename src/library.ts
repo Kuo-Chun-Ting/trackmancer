@@ -7,7 +7,8 @@ import { formatElapsedTime } from './clip/elapsedTime'
 import { importSong } from './importer'
 import { practice } from './practice'
 import { initSearch, recordingFor, showLink } from './search'
-import { hasEngine, separateBuffer, separateSong } from './separation'
+import { deployment } from './api'
+import { separateBuffer, separateSong } from './separation'
 import type { Song } from './song'
 import { get, initIcons } from './ui'
 
@@ -52,7 +53,7 @@ export function initLibrary(load: (song: Song) => void, pause: () => void, playD
   }
 
   function openSource(link: string, read?: (signal: AbortSignal) => Promise<File>, previous?: VideoSelection): void {
-    if (!hasEngine) return clip.open(link, read)
+    if (!deployment.local) return clip.open(link, read)
     if (editor) closeVideo()
     pause()
     problem.textContent = ''
@@ -289,13 +290,17 @@ function showProgress(message: string, range?: ClipRange): () => void {
 
 function setupOptions(): void {
   const file = location.protocol === 'file:'
-  const edition = hasEngine ? '本機版' : file ? '離線練習檔' : practice ? '團練分享頁' : '網頁版'
+  const edition = deployment.local ? '本機版' : file ? '離線練習檔' : practice ? '團練分享頁' : '網頁版'
+  if (!deployment.local && deployment.canSeparate) {
+    get('#fileInfo').prepend('分離時會上傳音訊。')
+    get('#noExport').textContent = '分離歌曲後，就能匯出離線練習網頁。'
+  }
   get('#edition').textContent = edition
   document.title += ' · ' + edition
   get('#fileHelp').hidden = !file
-  get('#voiceMode').hidden = !hasEngine
-  get('#localVoiceMode').hidden = !hasEngine
-  get('#offline').hidden = hasEngine
+  get('#voiceMode').hidden = !deployment.canSeparate
+  get('#localVoiceMode').hidden = !deployment.canSeparate
+  get('#offline').hidden = deployment.canSeparate
   get('#goLocal').hidden = !file
-  if (!hasEngine) get('#videoNotice').textContent = '可預覽影片並剪輯自己的錄音'
+  if (!deployment.local) get('#videoNotice').textContent = '可預覽影片並剪輯自己的錄音'
 }

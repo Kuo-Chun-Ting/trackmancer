@@ -1,5 +1,4 @@
 import { expect, test, type Page } from '@playwright/test'
-import { execFileSync } from 'node:child_process'
 import { vocalFile } from './vocalFile'
 import { expectChannels, expectDemo, expectSeparated, nextSeparation, openCollection, openVideo } from './studio'
 
@@ -118,11 +117,7 @@ test('test_import_when_model_fails_then_can_retry_same_recording', async ({ page
 
 test('test_sharing_when_configured_then_publish_is_enabled_after_separation', async ({ page }) => {
   // Arrange
-  // The standalone page contains the room model and the choir recording.
-  const body = execFileSync('.venv/bin/python', ['-m', 'tests.serve', '--sharing-page'], {
-    maxBuffer: 32 * 1024 * 1024
-  })
-  await page.route('/', route => route.fulfill({ body, contentType: 'text/html; charset=utf-8' }))
+  await page.route('**/api/config', route => route.fulfill({ json: { sharing: true } }))
   await page.reload()
   const publish = page.getByRole('button', { name: '建立分享連結' })
   await expect(publish).toBeHidden()
@@ -184,9 +179,9 @@ test('test_export_when_opened_offline_then_plays_separated_parts_without_files_o
     await expect(offline.locator('#original')).toBeHidden()
     await offline.keyboard.press('Escape')
     await expect(offline.locator('#kind')).toHaveText('AI 分離')
-    await expect(offline.locator('meta[name="trackmancer-engine"]')).toHaveCount(0)
     await offline.locator('#share').click()
     await expect(offline.locator('#export')).toBeHidden()
+    await expect(offline.locator('#publish')).toBeHidden()
     await offline.keyboard.press('Escape')
     await offline.locator('#mixTools').click()
     const solo = offline.locator('#mixPanel .solo').nth(1)

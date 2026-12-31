@@ -1,4 +1,5 @@
-import { decodeRecording, hasEngine } from '../separation'
+import { deployment } from '../api'
+import { decodeRecording } from '../separation'
 import { drawWave, wavePeaks } from '../timeline'
 import { clock, get } from '../ui'
 import { encodeClip, toPCM } from './pcm'
@@ -58,7 +59,7 @@ export function initClip(pause: () => void, submit: Submit, onReplacement?: () =
     if (!recording || submitButton.disabled) return
     stopPreview()
     const range = selection()
-    if (hasEngine) void submit(recording.audio, recording.name, range)
+    if (deployment.canSeparate) void submit(recording.audio, recording.name, range)
     else download(recording.audio, recording.name, range)
   }
   return { open, close }
@@ -74,7 +75,7 @@ export function initClip(pause: () => void, submit: Submit, onReplacement?: () =
       : '選擇音檔或演出影片。MP4 和 MOV 需瀏覽器支援音訊解碼。'
     if (video && location.protocol === 'file:') {
       get('#clipNote').textContent = '在本機版看影片、拖曳選段並錄音分離。若只想剪輯自己的錄音，可在下方選擇檔案並匯出 WAV。'
-    } else if (!hasEngine) get('#clipNote').textContent += ' 此版本可匯出 WAV，分離需啟動本機版。'
+    } else if (!deployment.canSeparate) get('#clipNote').textContent += ' 此版本可匯出 WAV，分離需啟動本機版。'
     if (!dialog.open) dialog.showModal()
     dialog.scrollTop = 0
     whole.focus({ preventScroll: true })
@@ -87,7 +88,7 @@ export function initClip(pause: () => void, submit: Submit, onReplacement?: () =
       setRange({ start: NaN, end: NaN })
     }
     if (read) void loadRecording(read)
-    else if (hasEngine && video) {
+    else if (deployment.local && video) {
       const id = video
       void loadRecording(() => readSaved(id), true)
     }
@@ -129,7 +130,7 @@ async function loadRecording(read: Read, saved?: boolean): Promise<void> {
     task.signal.throwIfAborted()
     currentFile = { name: source.name, size: source.size, lastModified: source.lastModified }
     showRecording(audio, source.name)
-    if (hasEngine && video && saved !== undefined) offerSave(video, source, saved)
+    if (deployment.local && video && saved !== undefined) offerSave(video, source, saved)
     const range = selection()
     if (suggestedEnd && range && range.start + 1 <= audio.duration && range.end > audio.duration) {
       end.value = formatClipPosition(audio.duration)
@@ -223,11 +224,11 @@ function update(): void {
   get<HTMLButtonElement>('#showVideo').disabled = !valid
   submitButton.hidden = !recording
   submitButton.disabled = listen.disabled = !recording || !!warning.textContent
-  submitButton.textContent = hasEngine ? (range ? '分離選段' : '分離整首') : '下載 WAV'
+  submitButton.textContent = deployment.canSeparate ? (range ? '分離選段' : '分離整首') : '下載 WAV'
   get('#clipAudio').hidden = !recording
   get('#clipPicker').textContent = recording ? '更換檔案' : '選擇錄音或影片'
   showWave(range)
-  get('#clipNote').hidden = !!recording && !video && hasEngine
+  get('#clipNote').hidden = !!recording && !video && deployment.canSeparate
   get('#clipEarlier').hidden = get('#clipLater').hidden = !recording
 }
 

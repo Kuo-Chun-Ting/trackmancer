@@ -43,5 +43,5 @@ COPY server/app.py server/practice.py server/
 COPY --from=frontend /app/dist/index.html dist/
 EXPOSE 8765
 HEALTHCHECK --interval=20s --timeout=5s --start-period=45s --start-interval=2s \
-    CMD ["python", "-c", "from urllib.request import urlopen; urlopen('http://127.0.0.1:8765/api/library', timeout=4).close()"]
+    CMD ["python", "-c", "import os; from urllib.request import Request, urlopen; urlopen(Request('http://127.0.0.1:8765/health', headers={'Host': os.getenv('TRACKMANCER_API_HOST') or 'localhost'}), timeout=4).close()"]
 CMD ["uvicorn", "server.app:app", "--host", "0.0.0.0", "--port", "8765", "--no-access-log"]

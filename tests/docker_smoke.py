@@ -11,7 +11,7 @@ import soundfile as sf
 
 from tests.voices import RATE, Audio, stems, stereo_mix
 
-ENGINE = b'<meta name="trackmancer-engine" content="local">'
+PRACTICE = b'<script type="application/json" id="practice">'
 OUTPUT_RATE = 24_000
 
 
@@ -21,8 +21,10 @@ def check_studio(origin: str) -> None:
         raise SystemExit('請指定獨立的本機測試網址，例如 http://localhost:18766。')
     with httpx.Client(base_url=origin, trust_env=False, timeout=30) as client:
         page = client.get('/').raise_for_status().content
-        if ENGINE not in page:
-            raise SystemExit('找不到 trackmancer 本機引擎，停止驗收。')
+        assert PRACTICE not in page
+        config = client.get('/api/config').raise_for_status().json()
+        assert isinstance(config['sharing'], bool)
+        assert client.get('/health').status_code == 204
         assert isinstance(client.get('/api/library').raise_for_status().json(), list)
         client.headers.update({'Origin': str(client.base_url).rstrip('/'), 'Content-Type': 'application/octet-stream'})
         tracks = check_separation(client)
@@ -35,6 +37,7 @@ def check_separation(client: httpx.Client) -> Audio:
     pcm = np.rint(mix * 32767).astype('<i2')
     response = client.post('/api/separate?acappella=false', content=pcm.tobytes(), timeout=180)
     response.raise_for_status()
+    assert 'content-encoding' not in response.headers
     count = int(response.headers['X-Parts'])
     assert 3 <= count <= 5, f'預期至少兩條人聲與伴奏，共收到 {count} 軌。'
     tracks = np.frombuffer(response.content, dtype='<f4').reshape(count, 4 * OUTPUT_RATE)
@@ -46,8 +49,7 @@ def check_separation(client: httpx.Client) -> Audio:
 def check_export(client: httpx.Client, tracks: Audio) -> None:
     params = {'title': 'How Long Choir', 'count': len(tracks), 'acappella': False, 'publish': False}
     page = client.post('/api/practice', params=params, content=tracks.tobytes()).raise_for_status().content
-    assert ENGINE not in page
-    _, marker, data = page.partition(b'<script type="application/json" id="practice">')
+    _, marker, data = page.partition(PRACTICE)
     assert marker, '匯出頁缺少內嵌音軌。'
     practice = json.loads(data.split(b'</script>', 1)[0])
     assert practice['title'] == params['title']

@@ -1,4 +1,5 @@
 import './style.css'
+import { initDeployment } from './api'
 import './deck.css'
 import './studio.css'
 import { fader } from './console'
@@ -327,4 +328,4 @@ function showMark(channel:Channel,pose:Pose):void {
   label.style.setProperty('--energy',Math.round(pose.mouth*100)+'%')
 }
 
-init()
+void initDeployment(!!practice).then(init)

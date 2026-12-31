@@ -6,10 +6,12 @@
   "scripts": {
     "dev": "vite",
     "build": "vue-tsc --noEmit && vite build",
-    "test": "npm run build -- --outDir .test-dist && playwright test",
+    "test": "VITE_API_ORIGIN= npm run build -- --outDir .test-dist && playwright test",
     "preview": "vite preview",
+    "test:deployment": "VITE_API_ORIGIN= npm run build -- --outDir .test-dist --emptyOutDir false && npm run test:remote",
+    "test:remote": "VITE_API_ORIGIN=http://localhost:18972 vite build --outDir .test-dist/remote && playwright test -c playwright.deployment.config.ts",
     "test:engine": "status=0; .venv/bin/python -m pytest -q tests || status=1; playwright test --config playwright.engine.config.ts || status=1; exit $status",
-    "test:all": "status=0; npm test || status=1; npm run test:engine || status=1; .venv/bin/python -m tests.choir --strict || status=1; exit $status"
+    "test:all": "status=0; npm test || status=1; npm run test:engine || status=1; npm run test:remote || status=1; .venv/bin/python -m tests.choir --strict || status=1; exit $status"
   },
   "dependencies": {
     "@tonejs/midi": "2.0.28",

@@ -16,19 +16,17 @@ from .practice_fixture import TEST_PLAYER, VOCAL_MIX
 def run() -> None:
     # Set before uvicorn imports server.app so the page and exports use the same test build.
     practice.PLAYER = TEST_PLAYER
-    if sys.argv[1:] == ['--sharing-page']:
-        # Only render the configured home page. The live test server cannot publish.
-        os.environ['TRACKMANCER_BUCKET'] = 'test-choir'
-        os.environ['TRACKMANCER_REGION'] = 'us-west-2'
-        from fastapi.testclient import TestClient
-        from server.app import app
+    for name in ('TRACKMANCER_BUCKET', 'TRACKMANCER_REGION', 'TRACKMANCER_API_HOST', 'TRACKMANCER_FRONTEND_ORIGIN'):
+        os.environ.pop(name, None)
+    if sys.argv[1:] == ['--split']:
+        from .prepare_voices import write_wav
+        from .voices import RATE, stems, stereo_mix
 
-        response = TestClient(app, base_url='http://localhost:18765').get('/')
-        response.raise_for_status()
-        sys.stdout.buffer.write(response.content)
+        write_wav(TEST_PLAYER.with_name('cloud-duet.wav'), stereo_mix(stems('M1 M3', RATE * 4)))
+        os.environ['TRACKMANCER_API_HOST'] = 'localhost'
+        os.environ['TRACKMANCER_FRONTEND_ORIGIN'] = 'http://localhost:18971'
+        uvicorn.run('server.app:app', host='127.0.0.1', port=18972, access_log=False)
         return
-    os.environ.pop('TRACKMANCER_BUCKET', None)
-    os.environ.pop('TRACKMANCER_REGION', None)
     with TemporaryDirectory() as directory:
         root = Path(directory)
         filename = '二部和聲.wav'

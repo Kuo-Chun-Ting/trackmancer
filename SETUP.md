@@ -12,13 +12,44 @@
 | 模型 | 約 2.42 GB，先下載到主機再唯讀掛載 | 約 168 MiB，建置時下載並核對 SHA-256，保留在獨立映像層 |
 | 使用者資料 | 掛載資料卷與模型目錄 | 唯讀掛載本機曲庫。匯出檔由瀏覽器下載 |
 
-Trackmancer 的匯出功能需要同一份 HTML 內嵌音軌，瀏覽器也從相同網址呼叫 API。用一個服務就能處理兩者。Python 以單一 worker 執行，保留既有的一次一首限制，避免載入多份模型。
+本機版由同一個容器提供首頁和 API。瀏覽器透過 `/api/config` 讀取分享設定。Python 以單一 worker 執行，一次處理一首歌。
 
 Mac 和 Docker 共用 `server/requirements.txt`、`server/models.txt` 與模型下載程式 `server/prepare_models.py`。另用 `server/docker-constraints.txt` 固定 Linux 容器實測的間接套件版本。升級套件時一併檢查這份清單，再用獨立埠驗收。
 
-piano 的雲端版將靜態網站放在 Cloudflare Pages，API 跑在 Azure Container Apps。這份 Compose 只供本機使用。若要公開服務，須另行處理適用的模型授權、主機與來源驗證、存取權和錄音隱私。預設沒有掛載 AWS 設定或啟用 S3。下方 S3 範例使用 Mac 啟動腳本。
+這份 Compose 只供本機使用。預設沒有掛載 AWS 設定或啟用 S3。下方 S3 範例使用 Mac 啟動腳本。
 
 從舊版升級時，請將啟動設定中的曲庫路徑、儲存貯體與區域依序改用 `TRACKMANCER_LIBRARY`、`TRACKMANCER_BUCKET`、`TRACKMANCER_REGION`，保留原值並重啟服務。舊變數名稱不再生效。未設定時會讀取專案內的 `library/`，並隱藏分享按鈕。
+
+## 前後端分開部署
+
+用 `npm run test:deployment` 在本機驗證兩個服務，不必申請帳號或儲存空間。若要分開架設，請將以下範例換成實際網址。
+
+| 設定位置 | 設定值 | 用途 |
+| --- | --- | --- |
+| 前端打包時 | `VITE_API_ORIGIN=https://api.example.org` | 指定分離與匯出的 API |
+| 後端啟動時 | `TRACKMANCER_API_HOST=api.example.org` | 限定 API 收到的主機名稱 |
+| 後端啟動時 | `TRACKMANCER_FRONTEND_ORIGIN=https://studio.example.org` | 指定可跨域呼叫的前端來源 |
+
+前端執行 `VITE_API_ORIGIN=https://api.example.org npm run build -- --outDir dist/site`，只發布 `dist/site/`。來源網址不含路徑、末尾斜線或預設埠。本機測試可用 HTTP 的 localhost 或 127.0.0.1。
+
+後端沿用 Docker 映像，在容器啟動時同時提供兩個後端設定。只開放 `/health`、`/api/separate`、`/api/practice`。映像仍內含匯出用的離線播放器。未設兩個變數時維持本機模式。
+
+分離時上傳選定音訊，匯出時會再傳送曲名和分軌。服務在記憶體處理，不儲存歌曲。支援 gzip 的瀏覽器會自動解壓分離結果與練習頁，詳見[實測](VERIFICATION.md#無損傳輸)。本機曲庫、分頁錄音及發布到 S3 保留在本機版。匯出的練習頁可離線開啟。
+
+## 雲端待辦
+
+公開前
+
+- [ ] 依用途確認模型授權、署名、錄音權限與上傳告知。確認記錄檔不留曲名或音訊。
+- [ ] 參考 piano-accompaniment 的 Cloudflare Pages 和 Azure Container Apps，驗證 HTTPS、前端安全標頭、API 主機、上傳限制和版本回復。
+- [ ] 限制使用者與請求頻率，設定費用警示。來源檢查無法取代身分驗證。
+- [ ] 用長短不同的真人和聲實測冷啟動、記憶體、處理時間與費用。確認忙碌、斷線、取消和重試的操作，將連線失敗的英文錯誤改為中文提示。
+
+量測後再決定
+
+- [ ] 若長歌會逾時，再做背景處理、進度查詢和暫存結果清除。
+- [ ] 若傳輸太慢，先評估避免匯出時重傳分軌，再評估壓縮上傳與拆分首頁快取。
+- [ ] 手動部署驗證後再考慮沿用 Piano 的自動部署流程。
 
 ## 團員用手機開連結
 

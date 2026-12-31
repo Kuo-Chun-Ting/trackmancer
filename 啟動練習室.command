@@ -3,7 +3,10 @@ set -euo pipefail
 cd "$(dirname "$0")"
 export PATH="/opt/homebrew/bin:/usr/local/bin:$HOME/.local/bin:$PATH"
 url=http://localhost:8765
-if curl -fsS "$url/" 2>/dev/null | grep '<meta name="trackmancer-engine"' >/dev/null; then
+studio_ready() {
+  curl -fsS --max-time 4 "$url/api/config" 2>/dev/null | grep -q '"sharing":'
+}
+if studio_ready; then
   open "$url/"
   exit 0
 fi
@@ -13,7 +16,7 @@ fi
 echo "正在啟動合唱練習室，使用時請保留這個視窗。"
 (
   for attempt in {1..90}; do
-    if curl -fsS "$url/api/library" >/dev/null 2>&1; then open "$url/"; break; fi
+    if studio_ready; then open "$url/"; break; fi
     sleep 1
   done
 ) &

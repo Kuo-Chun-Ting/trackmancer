@@ -15,6 +15,18 @@ for (const name of ['Manrope','NotoSansTC']) {
 export default defineConfig({
   assetsInclude: ['**/*.glb','**/*.flac'],
   plugins: [{
+    name: 'validate-api-origin',
+    configResolved({ env }) {
+      const origin = env.VITE_API_ORIGIN
+      if (!origin) return
+      const url = new URL(origin)
+      const local = ['localhost', '127.0.0.1'].includes(url.hostname)
+      if (url.origin !== origin || url.hostname.includes('*') ||
+          !(url.protocol === 'https:' || (url.protocol === 'http:' && local))) {
+        throw new Error('VITE_API_ORIGIN must be an exact HTTPS origin or local test origin')
+      }
+    }
+  }, {
     name: 'library-template',
     transformIndexHtml: {
       order: 'pre',
