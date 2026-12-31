@@ -3,12 +3,12 @@ import { pathToFileURL } from 'node:url'
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { vocalFile, vocalTracks } from './vocalFile'
-import { expectChannels, expectDemo, openCollection, openVideo } from './studio'
+import { expectChannels, expectDemo, expectMobileLayout, openCollection, openVideo } from './studio'
 
 const html = resolve('.test-dist/index.html')
 const errors = new WeakMap<Page, string[]>()
 
-test.beforeEach(async ({ page, isMobile }) => {
+test.beforeEach(async ({ page, isMobile, browserName }) => {
   const issues: string[] = []
   errors.set(page, issues)
   page.on('pageerror', error => issues.push(error.message))
@@ -22,7 +22,8 @@ test.beforeEach(async ({ page, isMobile }) => {
   })
   await page.goto(isMobile ? app : pathToFileURL(html).href)
   await expectDemo(page)
-  await expect(page.locator('body')).toHaveAttribute('data-controls', isMobile ? 'horizontal' : 'desk', { timeout: 15000 })
+  if (isMobile) await expectMobileLayout(page, browserName)
+  else await expect(page.locator('body')).toHaveAttribute('data-controls', 'desk', { timeout: 15000 })
 })
 
 test.afterEach(async ({ page }) => {

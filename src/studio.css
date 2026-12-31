@@ -41,8 +41,11 @@ header .barAction {flex-shrink:0}
 #mixPanel .soloOptions {display:flex;gap:6px;flex-wrap:wrap}
 #mixPanel .soloOptions button {flex:1;min-width:40px}
 .flat #stage,.flat #view :is(#hint,button),.flat #marks {display:none}
-.flat #booth {background:#191a1e}
-.flat main {max-width:860px;grid-template-rows:auto minmax(0,1fr) auto auto auto}
+.flat #booth {background:#191a1e;height:64px}
+.flat #booth:has(#status[hidden]) {height:0;border:0}
+.flat main {max-width:860px;grid-template-rows:auto auto auto minmax(0,1fr) auto}
+.flat #mixer {max-height:none;display:grid;align-content:center;align-content:safe center}
+.flat .channel {height:clamp(48px,12dvh,90px)}
 @media(max-width:920px){
   header {gap:5px;padding-inline:12px}
   header .song,#reselectClip span {display:none}

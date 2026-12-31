@@ -6,7 +6,7 @@ const height = .078
 type Point = { x: number, y: number, depth: number }
 type Rail = { top: Point, foot: Point }
 
-export function mixingDesk(model: T.Object3D, camera: T.Camera, canvas: HTMLCanvasElement) {
+export function mixingDesk(model: T.Object3D, roomCamera: T.Camera) {
   const part = (name: string) => model.getObjectByName(name)!
   const tracks = Array.from({length: 5}, (_, i) => ({
     strip: part('Strip' + i),
@@ -18,6 +18,15 @@ export function mixingDesk(model: T.Object3D, camera: T.Camera, canvas: HTMLCanv
   const contact = contactShadow()
   for (const { cap } of tracks) cap.add(contact.clone())
   const desk = part('Desk')
+  // Only the desk is visible in the fixed, close-up view.
+  desk.traverse(node => node.layers.set(1))
+  const distance = 4.8, tilt = .50, halfHeight = .55
+  const closeUp = new T.PerspectiveCamera(T.MathUtils.radToDeg(2 * Math.atan(halfHeight / distance)), 1, .1, 10)
+  closeUp.layers.set(1)
+  closeUp.position.set(0, distance * Math.cos(tilt), .57 + distance * Math.sin(tilt))
+  closeUp.rotation.x = tilt - Math.PI / 2
+  desk.add(closeUp)
+  const mixer = document.getElementById('mixer')!
   const { faderZero: low, faderFull: high } = desk.userData
   const travel = low - high
   const panel = part('Transport')
@@ -36,26 +45,36 @@ export function mixingDesk(model: T.Object3D, camera: T.Camera, canvas: HTMLCanv
   const backingColor = tracks[0].paint.color.clone()
   let rails: Rail[] = []
   let width = 0, screenHeight = 0
-  let controls = false
+  let camera = roomCamera
 
-  function arrange(channels: Channel[], interactive: boolean): void {
+  function arrange(channels: Channel[], compact: boolean): void {
     ids = channels.map(channel => channel.id)
     const size = channels.length
     tracks[0].paint.color.copy(ids[0] === 0 ? backingColor : tracks[1].paint.color)
-    controls = interactive
+    camera = compact ? closeUp : roomCamera
+    if (compact) roomCamera.layers.disable(1)
+    else roomCamera.layers.enable(1)
     count = size
-    const slots = interactive ? tracks.length : size
+    width = mixer.clientWidth
+    screenHeight = mixer.clientHeight
+    const showWings = !compact || width >= 530
+    const slots = showWings ? tracks.length : Math.max(3, size)
     const half = pitch * slots / 2
+    // Keep meters on the wings only when both fit without shrinking the keys.
+    // Allow for the front edge projecting wider than the back.
+    closeUp.aspect = (half + (showWings ? .44 : 0)) * 1.055 / halfHeight
+    closeUp.updateProjectionMatrix()
     part('Bed').scale.x = slots / tracks.length
-    panel.visible = interactive
+    panel.visible = !compact
     for (const side of [-1, 1]) {
       const plate = part(side < 0 ? 'BlankL' : 'BlankR')
+      const wing = part(side < 0 ? 'WingL' : 'WingR')
+      wing.visible = showWings
+      wing.position.x = side * half
       plate.visible = slots > size
       plate.position.x = side * pitch * (slots + size) / 4
       plate.scale.x = (slots - size) / 2 || 1
     }
-    part('WingL').position.x = -half
-    part('WingR').position.x = half
     tracks.forEach(({strip,paint}, i) => {
       strip.visible = i < size
       strip.position.x = (i - (size - 1) / 2) * pitch
@@ -66,16 +85,14 @@ export function mixingDesk(model: T.Object3D, camera: T.Camera, canvas: HTMLCanv
 
   function project(x: number, y: number, z: number): Point {
     const p = new T.Vector3(x, y, z).applyMatrix4(desk.matrixWorld).applyMatrix4(camera.matrixWorldInverse)
-    const distance = -p.z
+    const depth = -p.z
     p.applyMatrix4(camera.projectionMatrix)
-    return { x: (1 + p.x) * width / 2, y: (1 - p.y) * screenHeight / 2, depth: distance }
+    return { x: (1 + p.x) * width / 2, y: (1 - p.y) * screenHeight / 2, depth }
   }
 
   function align(): void {
-    if (!controls) return
-    width = canvas.clientWidth
-    screenHeight = canvas.clientHeight
-    alignPanel(transport, panel, camera, width, screenHeight)
+    const compact = camera === closeUp
+    if (!compact) alignPanel(transport, panel, camera, width, screenHeight)
     rails = tracks.slice(0, count).map(({strip}, i) => {
       const x = strip.position.x
       const top = project(x, height, low - travel)
@@ -84,8 +101,9 @@ export function mixingDesk(model: T.Object3D, camera: T.Camera, canvas: HTMLCanv
       place('value' + ids[i], project(x, .026, 1.04),project(x-.116,.026,1.04),project(x+.116,.026,1.04))
       // The DOM hit surface follows the four corners of the real fader track.
       const pad = Math.min(15, (foot.y - top.y) * .14)
+      const hitWidth = compact ? .23 : .19
       const corners = [-1,1,1,-1].map((side,j) => {
-        const p = project(x + side * .166, height, j < 2 ? low - travel : low)
+        const p = project(x + side * hitWidth, height, j < 2 ? low - travel : low)
         p.y += j < 2 ? -pad : pad
         return p
       })
@@ -95,7 +113,7 @@ export function mixingDesk(model: T.Object3D, camera: T.Camera, canvas: HTMLCanv
   }
 
   function updateKeys(): void {
-    if (!controls) return
+    if (!panel.visible) return
     for (const {key,button,rest} of buttons) {
       key.position.y = rest - (button.matches(':active:enabled') ? .011 : 0)
     }
@@ -118,7 +136,7 @@ export function mixingDesk(model: T.Object3D, camera: T.Camera, canvas: HTMLCanv
     if (slot !== -1) tracks[slot].paint.emissiveIntensity = on ? .44 : 0
   }
 
-  return { arrange, align, setLevel, setMeters, updateKeys, highlight, rail: (i: number) => rails[ids.indexOf(i)] }
+  return { arrange, align, closeUp, setLevel, setMeters, updateKeys, highlight, rail: (i: number) => rails[ids.indexOf(i)] }
 }
 
 // The HTML controls share the real panel's plane. Preserve perspective for hit testing.
@@ -208,8 +226,15 @@ export function fader(channel: Channel, events: FaderEvents): HTMLElement {
     update(channel.volume + step[event.key])
   }
   let drag: { id: number, offset: number } | undefined
+  // Chromium can still move the native horizontal thumb after pointerdown.
+  // Only the projected 3D rail should handle a finger's position.
+  const preventNativeSlide = (event: TouchEvent) => {
+    if (event.cancelable) event.preventDefault()
+  }
+  el.addEventListener('touchstart', preventNativeSlide, { passive: false })
+  el.addEventListener('touchmove', preventNativeSlide, { passive: false })
   el.onpointerdown = event => {
-    if (event.button !== 0 || !event.isPrimary) return
+    if (event.button !== 0 || drag) return
     event.preventDefault()
     el.focus({preventScroll:true})
     events.hold()
@@ -227,7 +252,9 @@ export function fader(channel: Channel, events: FaderEvents): HTMLElement {
     if (event.pointerId !== drag?.id) return
     update(percent(events.rail(), localY(event) - drag.offset))
   }
-  el.onlostpointercapture = () => { drag = undefined }
+  el.onlostpointercapture = event => {
+    if (drag?.id === event.pointerId) drag = undefined
+  }
   return el
 }
 

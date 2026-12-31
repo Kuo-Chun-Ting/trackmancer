@@ -2,6 +2,7 @@ import './style.css'
 import { initDeployment } from './api'
 import './deck.css'
 import './studio.css'
+import './compact.css'
 import { fader } from './console'
 import { initLibrary, clipShortcut } from './library'
 import { createMixer } from './mixer'
@@ -18,7 +19,7 @@ import { transport, drawWave } from './transport'
 import type { Pose } from './performance'
 
 declare const __LICENSES__: string
-const mobile = matchMedia('(max-width: 760px), (pointer: coarse)')
+const compact = matchMedia('(max-width: 959px), (max-height: 619px), (orientation: portrait)')
 const get=<T extends HTMLElement=HTMLElement>(id:string):T=>document.getElementById(id) as T
 const status = get('status')
 let channels: Channel[] = []
@@ -66,8 +67,9 @@ function init(): void {
     window.addEventListener('pointerup',wake,{once:true})
   }
   deck.onpointercancel=deck.onkeydown=deck.onkeyup=wake
-  mobile.onchange = layout
-  new ResizeObserver(resize).observe(get('booth'))
+  compact.onchange = arrange
+  const observer = new ResizeObserver(resize)
+  for (const id of ['booth', 'marks', 'mixer', 'wave']) observer.observe(get(id))
   initLibrary(load, () => player.pause(), () => void playDemo(true))
   bindPlaybackShortcuts(() => {
     if (get<HTMLDialogElement>('library').open) return clipShortcut()
@@ -81,9 +83,19 @@ function init(): void {
 async function prepareRoom(): Promise<void> {
   const canvas = get<HTMLCanvasElement>('stage')
   try {
-    if (canvas.getContext('webgl2', {antialias:true, powerPreference:'high-performance'})) {
-      stage = await buildStage(canvas)
-      stage.bind(wake)
+    const context = canvas.getContext('webgl2', {antialias:true, powerPreference:'high-performance'})
+    if (context) {
+      const room = await buildStage(canvas)
+      room.bind(wake)
+      const syncContext = () => {
+        stage = context.isContextLost() ? undefined : room
+        document.body.classList.toggle('flat', !stage)
+        layout()
+      }
+      canvas.addEventListener('webglcontextlost', syncContext)
+      canvas.addEventListener('webglcontextrestored', syncContext)
+      syncContext()
+      return
     }
   } catch (error) {
     console.warn('無法載入立體錄音室',error)
@@ -144,22 +156,35 @@ function layout(): void {
   if (!channels.length) return
   const mixer = get('mixer')
   const marks = get('marks')
-  const touch = mobile.matches || !stage
   document.body.dataset.count = String(voices.length)
-  document.body.dataset.controls = touch ? 'horizontal' : 'desk'
   linkTrack()
   marks.replaceChildren(...voices.map(mark))
-  if (touch) get('view').after(mixer, get('transport'))
-  else get('booth').append(mixer, get('transport'))
   mixer.replaceChildren()
-  for (const c of channels) createControl(c, c.id, touch, mixer)
-  resize()
+  for (const c of channels) createControl(c, c.id, !stage, mixer)
+  arrange()
   mix()
 }
 
-function createControl(channel: Channel, i: number, touch: boolean, mixer: HTMLElement): void {
+// Keep the same inputs and audio state across rotation, split view and zoom.
+function arrange(): void {
+  if (!channels.length) return
+  const mixer = get('mixer')
+  const transport = get('transport')
+  const booth = get('booth')
+  const mode = !stage ? 'horizontal' : compact.matches ? 'compact' : 'desk'
+  document.body.dataset.controls = mode
+  if (!stage) get('view').after(mixer, transport)
+  else {
+    if (mixer.parentElement !== booth) booth.append(mixer)
+    if (mode === 'desk') booth.append(transport)
+    else get('view').after(transport)
+  }
+  resize()
+}
+
+function createControl(channel: Channel, i: number, horizontalOnly: boolean, mixer: HTMLElement): void {
   const row = document.createElement('div')
-  row.className = touch ? 'channel' : 'strip'
+  row.className = horizontalOnly ? 'channel' : 'strip'
   row.dataset.name = channel.name
   if (!i) row.classList.add('backing')
   // A continuous gesture to silence should restore the gain from before the drag.
@@ -185,7 +210,7 @@ function createControl(channel: Channel, i: number, touch: boolean, mixer: HTMLE
   mute.onclick = () => adjust(channel.volume ? 0 : channel.lastVolume)
   const value = document.createElement('output')
   value.id = 'value' + i
-  const slider = touch ? horizontal(row, channel, i, mute, adjust) : fader(channel, {
+  const slider = horizontalOnly ? horizontal(row, channel, i, mute, adjust) : fader(channel, {
     adjust,
     rail: () => stage!.desk.rail(i),
     hold: () => { stage!.hold(); wake() }
@@ -193,7 +218,7 @@ function createControl(channel: Channel, i: number, touch: boolean, mixer: HTMLE
   slider.id = 'level' + i
   slider.setAttribute('aria-label', channel.name + ' 音量')
   value.htmlFor.add(slider.id)
-  if (!touch) {
+  if (!horizontalOnly) {
     mute.onpointerdown = () => { stage!.hold(); wake() }
     row.append(mute, slider)
   }
@@ -294,7 +319,7 @@ function mix():void {
 }
 function resize():void {
   if (!channels.length) return
-  stage?.resize(voices, mobile.matches, backing)
+  stage?.resize(voices, compact.matches, backing)
   redrawWave()
 }
 function redrawWave():void {

@@ -25,24 +25,34 @@ export async function buildStage(canvas: HTMLCanvasElement) {
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches
   const rig = studioCamera(canvas, reduced)
   const cast = [0, 1, 2, 3].map(i => singer(scene, model, i, reduced))
-  const desk = mixingDesk(model, rig.camera, canvas)
+  const desk = mixingDesk(model, rig.camera)
+  scene.traverse(node => {
+    if (node instanceof T.Light) node.layers.enable(1)
+  })
+  const room = document.getElementById('marks')!
+  const mixer = document.getElementById('mixer')!
+  const roomView = new T.Vector4()
+  const deskView = new T.Vector4()
   const cones = [0, 1].map(i => {
     const mesh = model.getObjectByName('Cone' + i)!
     return {mesh, rest:mesh.position.z}
   })
   const marker = new T.Vector3()
-  let mobileLabels = false
+  let split = false
   let marks: { label: HTMLElement, x: number, z: number }[] = []
 
-  function resize(voices: Channel[], mobile: boolean, backing: Channel | undefined): void {
+  function resize(voices: Channel[], compact: boolean, backing: Channel | undefined): void {
     const count = voices.length
     const w = canvas.clientWidth, h = canvas.clientHeight
-    if (!w || !h) return
+    if (!w || !h || !room.clientHeight || !mixer.clientHeight) return
     renderer.setPixelRatio(Math.min(devicePixelRatio, 2, Math.sqrt(2950000 / (w * h))))
     renderer.setSize(w, h, false)
-    mobileLabels = mobile
-    rig.resize(w / h, count, mobile)
-    desk.arrange(backing ? [backing, ...voices] : voices, !mobile)
+    split = compact
+    // CSS owns the two rectangles. Three.js measures from the bottom of the canvas.
+    roomView.set(0, h - room.clientHeight, room.clientWidth, room.clientHeight)
+    deskView.set(w - mixer.clientWidth, 0, mixer.clientWidth, mixer.clientHeight)
+    rig.resize(room.clientWidth / room.clientHeight, count, compact)
+    desk.arrange(backing ? [backing, ...voices] : voices, compact)
     const gap = count === 2 ? 1.51 : count === 3 ? 1.255 : 1.018
     for (let i = count; i < cast.length; i++) cast[i].hide()
     marks = Array.from({ length: count }, (_, i) => {
@@ -62,7 +72,7 @@ export async function buildStage(canvas: HTMLCanvasElement) {
     for (const {label, x, z} of marks) {
       marker.set(x, .90, z).project(rig.camera)
       label.style.left = (50 + 50 * marker.x) + '%'
-      marker.set(x * .84, mobileLabels ? .86 : .96, .791).project(rig.camera)
+      marker.set(x * .84, split ? .86 : .96, .791).project(rig.camera)
       label.style.bottom = (50 + 50 * marker.y) + '%'
     }
   }
@@ -70,7 +80,7 @@ export async function buildStage(canvas: HTMLCanvasElement) {
   function draw(ms: number, time: number, dt: number, channels: Channel[], voices: Channel[], playing: boolean, rms: number): Pose[] {
     if (rig.update(ms)) {
       projectLabels()
-      desk.align()
+      if (!split) desk.align()
     }
     const frame = Math.floor(time * framesPerSecond)
     const level = (channel: Channel) => playing ? channel.levels[frame] || 0 : 0
@@ -91,7 +101,15 @@ export async function buildStage(canvas: HTMLCanvasElement) {
       }
     }
     desk.updateKeys()
+    renderer.setScissorTest(split)
+    renderer.setViewport(roomView)
+    renderer.setScissor(roomView)
     renderer.render(scene, rig.camera)
+    if (split) {
+      renderer.setViewport(deskView)
+      renderer.setScissor(deskView)
+      renderer.render(scene, desk.closeUp)
+    }
     return poses
   }
 
@@ -99,7 +117,7 @@ export async function buildStage(canvas: HTMLCanvasElement) {
   return { resize, draw, bind: rig.bind, moving: rig.moving, hold: rig.hold, desk }
 }
 
-function lighting(scene:T.Scene,renderer:T.WebGLRenderer):void{
+function reflections(renderer: T.WebGLRenderer) {
   const studio = new T.Scene()
   studio.background = new T.Color(0x424850)
   const card = new T.PlaneGeometry()
@@ -119,11 +137,22 @@ function lighting(scene:T.Scene,renderer:T.WebGLRenderer):void{
   panel(0,1,4,5,.42,0xe0f0ff,1.9)
   panel(-3.5,.5,-1,.6,4,0xffc18a,2.8)
   const pmrem = new T.PMREMGenerator(renderer)
-  scene.environment = pmrem.fromScene(studio,.012).texture
-  scene.environmentIntensity=.7
+  const environment = pmrem.fromScene(studio,.012)
   pmrem.dispose()
   card.dispose()
   for (const light of studio.children) (light as T.Mesh<T.PlaneGeometry,T.MeshBasicMaterial>).material.dispose()
+  return environment
+}
+
+function lighting(scene:T.Scene,renderer:T.WebGLRenderer):void{
+  let environment = reflections(renderer)
+  scene.environment = environment.texture
+  scene.environmentIntensity=.7
+  renderer.domElement.addEventListener('webglcontextrestored', () => {
+    environment.dispose()
+    environment = reflections(renderer)
+    scene.environment = environment.texture
+  })
   renderer.shadowMap.enabled=true
   renderer.shadowMap.type=T.PCFShadowMap
   const key=new T.DirectionalLight(0xfff2dc,1.54)

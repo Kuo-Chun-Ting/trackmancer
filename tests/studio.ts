@@ -7,6 +7,14 @@ export async function expectDemo(page: Page): Promise<void> {
   await expect(page.locator('#position')).toHaveValue('0')
 }
 
+export async function expectMobileLayout(page: Page, browserName: string): Promise<void> {
+  // The initial horizontal layout is transient until the renderer loads or falls back.
+  const layout = browserName === 'webkit'
+    ? 'body[data-controls=compact], body.flat[data-controls=horizontal]'
+    : 'body[data-controls=compact]'
+  await expect(page.locator(layout)).toHaveCount(1, { timeout: 15000 })
+}
+
 export async function expectChannels(page: Page, names: string[]): Promise<void> {
   const channels = page.locator('#mixer [data-name]')
   await expect(channels).toHaveCount(names.length)

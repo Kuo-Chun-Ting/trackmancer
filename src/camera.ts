@@ -61,12 +61,12 @@ export function studioCamera(canvas: HTMLCanvasElement, reduced: boolean) {
     const radius = 5.36 - closer + .59 * pull
     const angle = side * (.226 + .049 * pull)
     const rise = .27 * lift + .16 * pull
-    const target = compact ? 1.36 : .6
+    const target = compact ? 1.51 : .6
     camera.position.set(Math.sin(angle) * radius, 1.87 + rise, Math.cos(angle) * radius)
     camera.lookAt(-.065 * side, target - rise * .225, 0)
     camera.updateMatrixWorld()
     if (compact) {
-      const height = Math.max(2.21, [0, 3.48, 4.33, 5.10, 5.68][cast] / camera.aspect)
+      const height = Math.max(2.21, [0, 3.48, 4.12, 4.58, 4.98][cast] / camera.aspect)
       const padding = 1 + .042 * Math.abs(side) + .053 * Math.max(lift, 0)
       camera.fov = T.MathUtils.radToDeg(2 * Math.atan(height * padding / (2 * Math.hypot(5.36, 1.87 - target))))
       camera.updateProjectionMatrix()

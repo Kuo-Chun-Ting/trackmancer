@@ -1,9 +1,9 @@
 import { expect, test } from '@playwright/test'
 import { execFileSync } from 'node:child_process'
 import { statSync } from 'node:fs'
-import { expectChannels } from './studio'
+import { expectChannels, expectMobileLayout } from './studio'
 
-test('test_practice_when_opening_five_tracks_on_mobile_then_plays_without_other_requests', async ({ page }, info) => {
+test('test_practice_when_opening_five_tracks_on_mobile_then_plays_without_other_requests', async ({ page, browserName }, info) => {
   // Arrange
   const file = info.outputPath('practice.html')
   execFileSync('.venv/bin/python', ['-m', 'tests.practice_fixture', file])
@@ -18,10 +18,11 @@ test('test_practice_when_opening_five_tracks_on_mobile_then_plays_without_other_
   // Act
   await page.goto(app)
   await expect(page.locator('#title')).toHaveText('三分鐘</script><b>練習</b>', { timeout: 15000 })
+  await expectMobileLayout(page, browserName)
   await expectChannels(page, ['伴奏與殘音', '人聲 1', '人聲 2', '人聲 3', '人聲 4'])
   await expect(page.locator('#ensemble')).toHaveText('4')
   await expect(page.locator('#counts button, #mark5, #level5, #solo5')).toHaveCount(0)
-  await expect(page.locator('#mixer .channel .label')).toHaveText(['伴奏', '01', '02', '03', '04'])
+  await expect(page.locator('#mixer .channel .label, #mixer .strip .mute')).toHaveText(['伴奏', '01', '02', '03', '04'])
   await page.locator('#mixer input').nth(3).fill('0')
   await page.locator('#play').tap()
 

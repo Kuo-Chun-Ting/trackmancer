@@ -125,8 +125,8 @@ function createPanel(trigger: HTMLButtonElement): HTMLElement {
   trigger.setAttribute('aria-expanded', 'false')
   const align = (): void => {
     const rect = trigger.getBoundingClientRect()
-    const mobile = document.body.dataset.controls === 'horizontal'
-    const y = mobile ? Math.min(document.getElementById('booth')!.getBoundingClientRect().bottom + 6, innerHeight - 264) : rect.bottom + 6
+    const mobile = document.body.dataset.controls !== 'desk'
+    const y = mobile ? Math.min(document.getElementById('mixer')!.getBoundingClientRect().top, innerHeight - 264) : rect.bottom + 6
     panel.style.top = Math.max(rect.bottom + 3, y) + 'px'
     panel.style.right = mobile ? Math.max(10,(innerWidth - 330) / 2)+'px' : '0px'
   }

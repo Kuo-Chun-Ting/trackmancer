@@ -372,13 +372,45 @@
           </dl>
         </article>
       </section>
-      <section class="scope" data-name="雙指同步操作" data-file="tests/touch.spec.ts">
+      <section class="scope" data-name="觸控與跨版面操作" data-file="tests/touch.spec.ts">
         <article data-test="test_mixer_when_two_fingers_slide_then_both_parts_change_during_playback">
           <h2>同時拖動兩軌</h2>
           <dl>
-            <dt>Arrange</dt><dd>在 Chromium 手機視窗播放四段真人和聲。</dd>
-            <dt>Act</dt><dd>送出兩個同步觸控點，拖動第一和第二軌的推桿。</dd>
-            <dt>Assert</dt><dd>兩軌同時到達 30% 和 0%，其餘維持 80%，播放持續。</dd>
+            <dt>Arrange</dt><dd>在 Chromium 手機直向視窗開啟 3D 錄音室，播放 How Long Choir 真人和聲。</dd>
+            <dt>Act</dt><dd>兩指同時把人聲 01 推到頂、02 拉到底。</dd>
+            <dt>Assert</dt><dd>只有一組五支直式推桿。人聲 01 為 100%、02 為 0%，其餘三軌音量不變，播放持續。</dd>
+          </dl>
+        </article>
+        <article data-test="test_mixer_when_holding_and_dragging_diagonally_then_only_vertical_motion_changes_volume">
+          <h2>推桿按住與斜向拖曳</h2>
+          <dl>
+            <dt>Arrange</dt><dd>將觸控點放在人聲 02 的 80% 推桿上。</dd>
+            <dt>Act</dt><dd>按住後放開，再斜向右下拖到約三成，維持高度滑到左側。</dd>
+            <dt>Assert</dt><dd>按下及放開都維持 80%。斜拖後音量降低，左右移動和放開都不改變音量。</dd>
+          </dl>
+        </article>
+        <article data-test="test_studio_when_webgl_is_lost_then_keeps_the_mix_editable_until_recovery">
+          <h2>3D 顯示中斷後繼續混音</h2>
+          <dl>
+            <dt>Arrange</dt><dd>在手機直向視窗把示範曲的人聲 01 調到 89%。</dd>
+            <dt>Act</dt><dd>模擬 WebGL 中斷，用水平滑桿改成 57%，再恢復 WebGL。</dd>
+            <dt>Assert</dt><dd>中斷時保留 89%，恢復後直式推桿顯示 57%，點按靜音可歸零。</dd>
+          </dl>
+        </article>
+        <article data-test="test_studio_when_moving_the_camera_in_a_short_window_then_the_desk_stays_in_place">
+          <h2>窄橫窗移動鏡頭</h2>
+          <dl>
+            <dt>Arrange</dt><dd>在 500 × 320 視窗記錄鏡頭與人聲 01 推桿位置。</dd>
+            <dt>Act</dt><dd>滑鼠拖動左側錄音室，再觸碰右側推桿底部，點按編號。</dd>
+            <dt>Assert</dt><dd>鏡頭移動但推桿位置不變，原位置可讓音量歸零，再恢復為 90%。</dd>
+          </dl>
+        </article>
+        <article data-test="test_studio_when_rotating_and_resizing_then_preserves_mix_loop_and_playback">
+          <h2>旋轉手機與切換平板全景</h2>
+          <dl>
+            <dt>Arrange</dt><dd>在 375 × 812 觸控視窗用方向鍵調整人聲 01，點按靜音 04，設定 0.75 倍速、5 至 20 秒循環，跳到第 8 秒。</dd>
+            <dt>Act</dt><dd>改成 812 × 375 橫向視窗後播放，再切換為 1024 × 768，使用滑鼠恢復人聲 04，最後點按停止。</dd>
+            <dt>Assert</dt><dd>三種尺寸都能看到首尾推桿與播放控制。橫向保留第 8 秒，平板全景保留音量、速度、循環及播放狀態。恢復音量為 75%，停止回到第 5 秒。</dd>
           </dl>
         </article>
       </section>
@@ -514,7 +546,7 @@
           <dl>
             <dt>Arrange</dt><dd>讓五組二部和聲各自循環，打包成五軌各 3 分鐘的練習頁，曲名含 HTML 結束標籤。</dd>
             <dt>Act</dt><dd>在 Chromium 和 WebKit 的 375 × 812 手機視窗，以攔截的 HTTPS 測試網址開啟，第四軌歸零後播放。</dd>
-            <dt>Assert</dt><dd>曲名按原文字顯示。檔案小於 120 MiB，時間為 3:00，五軌音量僅第四軌為 0%，播放超過 0.2 秒，無額外請求和橫向溢出，保留網址參數。</dd>
+            <dt>Assert</dt><dd>Chromium 使用 3D 混音台，WebKit 可在無法顯示 3D 時改用水平滑桿。只顯示一組五軌標籤，曲名按原文字顯示。檔案小於 120 MiB，時間為 3:00，僅第四軌為 0%，播放超過 0.2 秒，無額外請求和橫向溢出，保留網址參數。</dd>
           </dl>
         </article>
       </section>
