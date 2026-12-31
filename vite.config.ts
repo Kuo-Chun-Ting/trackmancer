@@ -12,6 +12,13 @@ for (const name of ['Manrope','NotoSansTC']) {
   notices.push(readFileSync('src/type/OFL-' + name + '.txt', 'utf8'))
 }
 
+notices.push(`Vocal separation model weights (unmodified)
+VESPA — Junyoung Koh, Jungwoo Kim, Thomas Sesmat, Zeynel Tok and Carl S. Kim
+https://huggingface.co/solbon1212/vespa
+M0TET — Junyoung Koh and Hao-Wen Dong
+https://huggingface.co/solbon1212/m0tet
+CC BY-NC 4.0 — https://creativecommons.org/licenses/by-nc/4.0/`)
+
 export default defineConfig({
   assetsInclude: ['**/*.glb','**/*.flac'],
   plugins: [{

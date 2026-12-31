@@ -483,6 +483,14 @@
             <dt>Assert</dt><dd>首頁沒有內嵌練習資料。本機分離回應未壓縮。設定回傳分享開關，健康檢查回傳 204。曲庫回傳清單，分出二至四條人聲和一條伴奏，重組最大誤差不超過 10⁻⁶。匯出的各軌皆為 24 kHz，縮放後與原分軌的誤差不超過一個 16 位元取樣單位。</dd>
           </dl>
         </article>
+        <article data-test="check_api">
+          <h2>分開部署的 API 支援跨域分離與匯出</h2>
+          <dl>
+            <dt>Arrange</dt><dd>指定 API 和前端網址，使用 How Long Choir 的 M1 與 M3 前四秒真人和聲。</dd>
+            <dt>Act</dt><dd>檢查健康狀態、本機路由和跨域預檢，送出混音後將分軌匯出為離線練習頁。</dd>
+            <dt>Assert</dt><dd>健康檢查回傳 204，本機路由回傳 404。前端能讀取 X-Parts。兩個回應均使用 gzip。二至四條人聲和一條伴奏重組誤差不超過 10⁻⁶。每軌 FLAC 解碼後誤差不超過一個 16 位元取樣單位。</dd>
+          </dl>
+        </article>
       </section>
       <section class="scope" data-name="手機團練網頁" data-file="tests/share.spec.ts">
         <article data-test="test_practice_when_opening_five_tracks_on_mobile_then_plays_without_other_requests" data-count="2">

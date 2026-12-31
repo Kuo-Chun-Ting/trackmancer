@@ -1,0 +1,128 @@
+name: Deploy Trackmancer
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: trackmancer-production
+  cancel-in-progress: false
+
+env:
+  IMAGE: trackmancer:${{ github.sha }}
+  API_HOST: trackmancer.yellowisland-a6709afb.eastasia.azurecontainerapps.io
+  FRONTEND_ORIGIN: https://trackmancer.halila.workers.dev
+
+jobs:
+  deploy:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - name: Build the static site for the Azure API
+        run: |
+          npm ci
+          VITE_API_ORIGIN="https://$API_HOST" npm run build -- --outDir dist/site
+          cp deploy/_headers dist/site/
+          test "$(stat -c %s dist/site/index.html)" -le 26214400
+      - uses: docker/setup-buildx-action@v4
+      - uses: docker/build-push-action@v7
+        with:
+          context: .
+          platforms: linux/amd64
+          load: true
+          tags: ${{ env.IMAGE }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=min
+      - name: Test the image and generate CC0 harmony fixtures
+        run: |
+          mkdir -p tests/fixtures/voices
+          docker run --rm --network none --user "$(id -u):$(id -g)" \
+            -v "$PWD/tests:/app/tests:ro" \
+            -v "$PWD/tests/fixtures/voices:/app/tests/fixtures/voices" \
+            -v "$PWD/server/prepare_models.py:/app/server/prepare_models.py:ro" \
+            --tmpfs /app/.test-dist:mode=1777 "$IMAGE" sh -ec '
+              cp dist/index.html .test-dist/
+              python -m pytest -q -p no:cacheprovider tests/test_deployment.py tests/test_practice.py tests/test_prepare_models.py
+              python -m tests.prepare_voices --wav-only
+            '
+          npx playwright test --project=unit
+      - name: Separate and export a real duet before publishing
+        run: |
+          docker run -d --name api --network none \
+            -e TRACKMANCER_API_HOST=localhost -e TRACKMANCER_FRONTEND_ORIGIN="$FRONTEND_ORIGIN" \
+            -v "$PWD/tests:/app/tests:ro" "$IMAGE"
+          trap 'docker logs api; docker rm -f api >/dev/null' EXIT
+          for i in {1..30}; do
+            if [[ "$(docker inspect --format '{{.State.Health.Status}}' api)" == healthy ]]; then
+              docker exec api python -m tests.docker_smoke http://localhost:8765 "$FRONTEND_ORIGIN"
+              exit 0
+            fi
+            sleep 2
+          done
+          exit 1
+      - name: Verify the destination and skip superseded commits
+        id: target
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+          API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: |
+          head=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq '.object.sha')
+          if [[ "$GITHUB_SHA" != "$head" ]]; then
+            echo "Skipping superseded commit $GITHUB_SHA" >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          : "${ACCOUNT_ID:?Missing CLOUDFLARE_ACCOUNT_ID variable}"
+          : "${API_TOKEN:?Missing CLOUDFLARE_API_TOKEN secret}"
+          subdomain=$(curl -fsS -H "Authorization: Bearer $API_TOKEN" \
+            "https://api.cloudflare.com/client/v4/accounts/$ACCOUNT_ID/workers/subdomain" | jq -er '.result.subdomain')
+          test "$FRONTEND_ORIGIN" = "https://trackmancer.$subdomain.workers.dev"
+          echo 'publish=true' >> "$GITHUB_OUTPUT"
+      - uses: azure/login@v3
+        if: steps.target.outputs.publish == 'true'
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+      - name: Deploy the verified image to Azure and test the live API
+        if: steps.target.outputs.publish == 'true'
+        run: |
+          bash deploy/azure.sh
+          docker run --rm -v "$PWD/tests:/app/tests:ro" "$IMAGE" \
+            python -m tests.docker_smoke "https://$API_HOST" "$FRONTEND_ORIGIN"
+      - name: Publish the static site to Workers
+        if: steps.target.outputs.publish == 'true'
+        uses: cloudflare/wrangler-action@v4
+        with:
+          wranglerVersion: '4.177.0'
+          accountId: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          command: deploy --config wrangler.jsonc
+      - name: Verify the deployed homepage and headers
+        if: steps.target.outputs.publish == 'true'
+        run: |
+          for i in {1..18}; do
+            if curl -fsS --compressed --max-time 30 -D headers.txt "$FRONTEND_ORIGIN/" -o live.html &&
+               grep -iq '^x-frame-options: DENY' headers.txt && cmp -s dist/site/index.html live.html; then
+              echo "Verified $FRONTEND_ORIGIN and https://$API_HOST/health" >> "$GITHUB_STEP_SUMMARY"
+              exit 0
+            fi
+            sleep 5
+          done
+          echo "::error::The deployed page or its headers differ from the build"
+          exit 1

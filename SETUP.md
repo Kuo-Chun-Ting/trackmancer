@@ -36,12 +36,38 @@ Mac 和 Docker 共用 `server/requirements.txt`、`server/models.txt` 與模型�
 
 分離時上傳選定音訊，匯出時會再傳送曲名和分軌。服務在記憶體處理，不儲存歌曲。支援 gzip 的瀏覽器會自動解壓分離結果與練習頁，詳見[實測](VERIFICATION.md#無損傳輸)。本機曲庫、分頁錄音及發布到 S3 保留在本機版。匯出的練習頁可離線開啟。
 
+## 用 GitHub Actions 部署
+
+推送到 `main` 後，[Deploy Trackmancer](https://github.com/Kuo-Chun-Ting/trackmancer/actions/workflows/deploy.yml) 會更新 Azure Container Apps 和 Cloudflare Workers。也可以在該頁選 **Run workflow**，分支選 `main`。同一時間只部署一版，發布前會略過已被取代的提交。
+
+### 第一次部署
+
+1. 在 [GitHub Actions 設定](https://github.com/Kuo-Chun-Ting/trackmancer/settings/secrets/actions) 設定下列項目。不要把金鑰放進程式碼或前端環境變數。
+
+   | 位置 | 名稱 | 用途 |
+   | --- | --- | --- |
+   | Secrets | `AZURE_CLIENT_ID`、`AZURE_TENANT_ID`、`AZURE_SUBSCRIPTION_ID` | GitHub 以 OIDC 登入 Azure，聯合認證限定這個儲存庫的 `main` 分支 |
+   | Secrets | `CLOUDFLARE_API_TOKEN` | 允許在指定帳戶發布 Worker |
+   | Variables | `CLOUDFLARE_ACCOUNT_ID` | 指定 Worker 所屬帳戶 |
+
+2. 在 [Azure](https://portal.azure.com/) 確認部署身分對 `trackmancer` 有 Container Apps Contributor，對 `pianoaccompanimentacr` 有 Reader 和 AcrPush。應用程式的系統指派身分需要 AcrPull。兩個專案共用登錄庫，各自使用獨立的映像和應用程式。
+3. 在 [Cloudflare](https://dash.cloudflare.com/) 確認帳戶的 workers.dev 子網域。工作流程會核對前端網址並首次建立 `trackmancer` Worker。無須另建 Pages 或連接 GitHub。若變更主機名稱，請同步修改工作流程的 `API_HOST` 和 `FRONTEND_ORIGIN`。
+
+### 驗收與復原
+
+1. 工作流程建置前端及 Linux amd64 映像，執行單元測試，再用 How Long Choir 真人二部和聲驗證映像。測試會確認分軌能重組及匯出，聲部辨識準確度另見 [驗證紀錄](VERIFICATION.md)。
+2. 映像推送後，核對登錄庫摘要，再用該摘要更新 Azure。首次會將範例容器替換為 API，埠改為 8765。設定為 4 vCPU、8 GiB、0 至 1 個執行個體。閒置可縮至零，仍可能產生運算、登錄庫與流量費用。
+3. [API 健康檢查](https://trackmancer.yellowisland-a6709afb.eastasia.azurecontainerapps.io/health) 回傳 204 後，工作流程驗證跨域、分離、gzip 和離線匯出。通過後才發布 `dist/site/`，比對線上首頁內容與安全標頭。
+4. 打開 [Trackmancer](https://trackmancer.halila.workers.dev/)，以有權使用的真人二部和聲驗收分離、播放、靜音與離線開啟。網址可用性以該次 Actions 執行結果為準。
+
+若 Azure 已成功而前端發布失敗，兩端可能暫時不同版。先查看失敗步驟，修好權限或設定後重跑最新的 `main`。要回復程式時，將有問題的提交還原為一個新提交，推送到 `main` 讓兩端一起重新部署。第一次部署前請先確認如何在 Azure 還原範例容器的設定。
+
 ## 雲端待辦
 
 公開前
 
 - [ ] 依用途確認模型授權、署名、錄音權限與上傳告知。確認記錄檔不留曲名或音訊。
-- [ ] 參考 piano-accompaniment 的 Cloudflare Pages 和 Azure Container Apps，驗證 HTTPS、前端安全標頭、API 主機、上傳限制和版本回復。
+- [ ] 完成首次雲端驗收，實測上傳限制與版本回復。
 - [ ] 限制使用者與請求頻率，設定費用警示。來源檢查無法取代身分驗證。
 - [ ] 用長短不同的真人和聲實測冷啟動、記憶體、處理時間與費用。確認忙碌、斷線、取消和重試的操作，將連線失敗的英文錯誤改為中文提示。
 
@@ -49,7 +75,6 @@ Mac 和 Docker 共用 `server/requirements.txt`、`server/models.txt` 與模型�
 
 - [ ] 若長歌會逾時，再做背景處理、進度查詢和暫存結果清除。
 - [ ] 若傳輸太慢，先評估避免匯出時重傳分軌，再評估壓縮上傳與拆分首頁快取。
-- [ ] 手動部署驗證後再考慮沿用 Piano 的自動部署流程。
 
 ## 團員用手機開連結
 
