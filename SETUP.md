@@ -22,7 +22,7 @@ Mac 和 Docker 共用 `server/requirements.txt`、`server/models.txt` 與模型�
 
 ## 前後端分開部署
 
-用 `npm run test:deployment` 在本機驗證兩個服務，不必申請帳號或儲存空間。若要分開架設，請將以下範例換成實際網址。
+先用 `.venv/bin/python -m tests.prepare_voices` 產生真人和聲測試檔，再用 `npm run test:deployment` 驗證分開部署的錄音、分離和匯出。測試需安裝 FFmpeg 和 Playwright Chromium。若要分開架設，請將以下範例換成實際網址。
 
 | 設定位置 | 設定值 | 用途 |
 | --- | --- | --- |
@@ -34,7 +34,7 @@ Mac 和 Docker 共用 `server/requirements.txt`、`server/models.txt` 與模型�
 
 後端沿用 Docker 映像，在容器啟動時同時提供兩個後端設定。只開放 `/health`、`/api/separate`、`/api/practice`。映像仍內含匯出用的離線播放器。未設兩個變數時維持本機模式。
 
-分離時上傳選定音訊，匯出時會再傳送曲名和分軌。服務在記憶體處理，不儲存歌曲。支援 gzip 的瀏覽器會自動解壓分離結果與練習頁，詳見[實測](VERIFICATION.md#無損傳輸)。本機曲庫、分頁錄音及發布到 S3 保留在本機版。匯出的練習頁可離線開啟。
+分離時上傳選定音訊，匯出時會再傳送曲名和分軌。服務在記憶體處理，不儲存歌曲。支援 gzip 的瀏覽器會自動解壓分離結果與練習頁，詳見[實測](VERIFICATION.md#無損傳輸)。電腦版 Chrome 可在 HTTPS 網頁版分享分頁音訊，錄完自動上傳選段。讀取本機曲庫和發布到 S3 保留在本機版。匯出的練習頁可離線開啟。
 
 ## 用 GitHub Actions 部署
 
@@ -64,10 +64,11 @@ Mac 和 Docker 共用 `server/requirements.txt`、`server/models.txt` 與模型�
 
 ## 雲端待辦
 
-公開前
+待確認
 
+- [ ] 查明公開網站透過 YouTube 播放器錄製和分離音訊的許可範圍，核對[開發者政策 III.E.1、III.I.7](https://developers.google.com/youtube/terms/developer-policies)與所需的書面許可。Chrome 的分頁授權只涵蓋瀏覽器存取。
 - [ ] 依用途確認模型授權、署名、錄音權限與上傳告知。確認記錄檔不留曲名或音訊。
-- [ ] 完成首次雲端驗收，實測上傳限制與版本回復。
+- [ ] 實測雲端上傳限制與版本回復。
 - [ ] 限制使用者與請求頻率，設定費用警示。來源檢查無法取代身分驗證。
 - [ ] 用長短不同的真人和聲實測冷啟動、記憶體、處理時間與費用。確認忙碌、斷線、取消和重試的操作，將連線失敗的英文錯誤改為中文提示。
 

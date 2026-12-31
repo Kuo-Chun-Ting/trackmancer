@@ -6,7 +6,7 @@ import { MAX_VOICES, RATE, type Song } from './song'
 
 export async function separateSong(file: File, acappella: boolean, signal: AbortSignal): Promise<Song> {
   if (!deployment.canSeparate) {
-    throw new Error(`單曲自動分離需使用本機版。離線版可直接選曲、載入 2 至 ${MAX_VOICES} 個聲部音檔或一份 MIDI。`)
+    throw new Error(`單曲自動分離請使用正式站或本機版。離線版可直接選曲、載入 2 至 ${MAX_VOICES} 個聲部音檔或一份 MIDI。`)
   }
   const audio = await decodeRecording(file)
   return separateBuffer(audio, file.name.replace(/\.[^.]+$/, ''), acappella, signal)

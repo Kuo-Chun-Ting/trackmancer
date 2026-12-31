@@ -50,8 +50,8 @@ export async function initSearch(choose: Choose, importFile: ImportFile, openCli
   if (practice) collection.push({ id: 'practice', title: practice.title, english: '團練歌曲' })
   get('#collection').hidden = !deployment.local && !practice
   setupSearch(select)
+  if (deployment.canSeparate) openVideoLink(openClip)
   if (deployment.local) {
-    openVideoLink(openClip)
     try {
       const res = await fetch('/api/library')
       const recordings: Recording[] = await res.json()
@@ -103,7 +103,7 @@ function displayMatches(select: (song: Selection) => void): void {
   if (video) {
     const local = collection.filter(song => song.link && parseVideo(song.link) === video)
     const description = location.protocol === 'file:' ? '可帶到本機版選段錄音' : '搭配自己的錄音'
-    const options = local.length ? local : [{ id: 'video', title: 'YouTube 選段', english: deployment.local ? '拖曳選段，錄完自動分離' : description }]
+    const options = local.length ? local : [{ id: 'video', title: 'YouTube 選段', english: deployment.canSeparate ? '拖曳選段，錄完自動分離' : description }]
     matches.replaceChildren(...options.map(song => songButton({ ...song, video: query }, select)))
     return
   }

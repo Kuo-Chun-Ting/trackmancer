@@ -5,3 +5,8 @@ export const chromiumStudio = {
   channel: existsSync('/Applications/Google Chrome.app/Contents/MacOS/Google Chrome') ? 'chrome' : 'chromium',
   launchOptions: { args: ['--enable-gpu'] }
 }
+
+export const tabCapture = {
+  channel: 'chromium',
+  launchOptions: { args: ['--auto-accept-this-tab-capture', '--enable-gpu'], ignoreDefaultArgs: ['--mute-audio'] }
+}

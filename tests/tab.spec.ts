@@ -1,9 +1,10 @@
 import { expect, test, type Page } from '@playwright/test'
-import { vocalFile } from './vocalFile'
+import { vocalFile, vocalWav } from './vocalFile'
 import { expectSeparated, nextSeparation, openVideo } from './studio'
 
 // The isolated test browser can share only its own test tab. No remote media loads.
-test.beforeEach(async ({ page, baseURL }) => {
+test.beforeEach(async ({ page, baseURL }, testInfo) => {
+  const apiOrigin = testInfo.project.metadata.apiOrigin
   const issues: string[] = []
   page.on('pageerror', e => issues.push(e.message))
   await page.route(/^https?:/, route => {
@@ -17,7 +18,8 @@ test.beforeEach(async ({ page, baseURL }) => {
     if (url.origin === baseURL && url.pathname === '/clip-check.webm') {
       return route.fulfill({ path: 'tests/fixtures/voices/duet.webm', contentType: 'video/webm' })
     }
-    if (url.origin === baseURL) return route.continue()
+    if (url.pathname === '/api/separate' && url.origin === (apiOrigin ?? baseURL)) return route.continue()
+    if (url.origin === baseURL && (!apiOrigin || !url.pathname.startsWith('/api/'))) return route.continue()
     issues.push(url.href)
     return route.abort()
   })
@@ -36,6 +38,8 @@ test.beforeEach(async ({ page, baseURL }) => {
   await page.goto('/')
   await openVideo(page, 'https://youtu.be/ZYXwvUtSrQ0')
   await expect(page.locator('.clip-editor .timeline')).toBeVisible()
+  if (apiOrigin) await expect(page.locator('.clip-tip')).toContainText('上傳')
+  else await expect(page.locator('.clip-tip')).not.toContainText('上傳')
   failures.set(page, issues)
 })
 
@@ -122,13 +126,13 @@ function similarity(pcm: Buffer, wav: Buffer, start: number): number {
 }
 
 for (const whole of [false, true]) {
-  test('test_recordClip_when_' + (whole ? 'whole' : 'trimmed') + '_then_real_tab_audio_feeds_model_once', async ({ page, request }) => {
+  test('test_recordClip_when_' + (whole ? 'whole' : 'trimmed') + '_then_real_tab_audio_feeds_model_once', async ({ page, baseURL }, testInfo) => {
     // Arrange
     const sent: Buffer[] = []
     page.on('request', req => {
       if (new URL(req.url()).pathname === '/api/separate') sent.push(req.postDataBuffer()!)
     })
-    const original = await (await request.get('/api/recording?song=' + encodeURIComponent('二部和聲.wav'))).body()
+    const original = vocalWav(8)
     const duration = await page.locator('.player-host video').evaluate((v: HTMLVideoElement) => v.duration)
     if (whole) await page.locator('#videoWhole').click()
     else {
@@ -152,7 +156,9 @@ for (const whole of [false, true]) {
     expect(await tracks(page)).toEqual(['ended', 'ended'])
     await expect(page.locator('#title')).toHaveText(whole ? '雙部練習' : '雙部練習 · 00:02–00:06')
     await expect(page.locator('#duration')).toHaveText(whole ? '0:08' : '0:04')
-    await expectSeparated(page, await response)
+    const result = await response
+    expect(new URL(result.url()).origin).toBe(testInfo.project.metadata.apiOrigin ?? baseURL)
+    await expectSeparated(page, result)
     await page.locator('#mixer input').nth(1).fill('0')
     await expect(page.locator('#mixer output').nth(1)).toHaveText('0%')
     await page.getByRole('button', { name: '重新選取片段' }).click()
@@ -267,6 +273,47 @@ test('test_editor_when_pasting_timestamp_then_shows_selection_and_returns_to_sou
   await page.locator('.clip-back').click()
   await expect(page.locator('#url')).toBeFocused()
   expect(await tracks(page)).toEqual([])
+})
+
+test('test_editor_when_opening_video_link_then_restores_range_without_recording', async ({ page }) => {
+  // Arrange
+  const uploads: string[] = []
+  page.on('request', request => { if (request.method() === 'POST') uploads.push(request.url()) })
+  // Act
+  await page.goto('/#youtube=ZYXwvUtSrQ0&start=2&end=6')
+  await page.reload()
+  // Assert
+  await expect(page.locator('[data-time=start]')).toHaveValue('00:02')
+  await expect(page.locator('[data-time=end]')).toHaveValue('00:06')
+  await expect(page.locator('.clip-record')).toBeEnabled()
+  expect(await tracks(page)).toEqual([])
+  expect(uploads).toEqual([])
+})
+
+test('test_editor_when_using_saved_file_then_keeps_range_without_uploading', async ({ page }, testInfo) => {
+  // Arrange
+  const uploads: string[] = []
+  page.on('request', request => { if (request.method() === 'POST') uploads.push(request.url()) })
+  await drag(page, '[data-side=start]', 2)
+  await drag(page, '[data-side=end]', -2)
+  // Act
+  await page.locator('#youtubeLocal').click()
+  await page.locator('#clipFile').setInputFiles(vocalFile('二部.wav', 8))
+  await page.locator('#rememberClip').click()
+  await expect(page.locator('#rememberClip')).toHaveText('移除此瀏覽器的副本')
+  await page.reload()
+  await openVideo(page, 'https://youtu.be/ZYXwvUtSrQ0?start=2&end=6')
+  await expect(page.locator('.clip-editor .timeline')).toBeVisible()
+  await page.locator('#youtubeLocal').click()
+  // Assert
+  await expect(page.locator('#clipName')).toContainText('二部.wav')
+  await expect(page.locator('#clipFrom')).toHaveValue('2')
+  await expect(page.locator('#clipTo')).toHaveValue('6')
+  if (testInfo.project.metadata.apiOrigin) await expect(page.locator('#clipNote')).toContainText('上傳')
+  await page.locator('#rememberClip').click()
+  await expect(page.locator('#savedStatus')).toContainText('已移除副本')
+  expect(await tracks(page)).toEqual([])
+  expect(uploads).toEqual([])
 })
 
 test('test_recordClip_when_rounded_cue_changes_then_includes_actual_tail', async ({ page }) => {

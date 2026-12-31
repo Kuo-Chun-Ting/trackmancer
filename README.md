@@ -1,8 +1,8 @@
 # Trackmancer 合唱練習室
 
-[開啟本機練習室](http://localhost:8765/) · [直接貼上 YouTube 連結](http://localhost:8765/#youtube) · [離線版](dist/index.html)
+[開啟 Trackmancer](https://trackmancer.halila.workers.dev/) · [YouTube 選段錄音](https://trackmancer.halila.workers.dev/#youtube) · [本機練習室](http://localhost:8765/) · [離線版](dist/index.html)
 
-本機首頁開啟 3D 錄音室，預載 [How Long Choir 真人合唱](tests/fixtures/how-long/README.md)。按播放就能試聽，重新整理不會載入上次匯入的檔案。匯出的離線練習檔內含歌曲，重新整理仍會開啟同一份檔案。網址有 `#song=` 時會依它選曲。打開「使用說明」，按「回到原練習曲」可回到檔案內的歌曲。
+首頁開啟 3D 錄音室，預載 [How Long Choir 真人合唱](tests/fixtures/how-long/README.md)。按播放就能試聽，重新整理不會載入上次匯入的檔案。匯出的離線練習檔內含歌曲，重新整理仍會開啟同一份檔案。網址有 `#song=` 時會依它選曲。打開「使用說明」，按「回到原練習曲」可回到檔案內的歌曲。
 
 ## 用 Docker Compose 啟動
 
@@ -25,26 +25,26 @@ docker compose ps
 
 | 手邊有什麼 | 怎麼開始 |
 | --- | --- |
-| 只知道歌名 | 按「加入歌曲」→「搜尋曲庫」，輸入已登錄的歌名。 |
+| 只知道歌名 | 本機版按「加入歌曲」→「搜尋曲庫」，輸入已登錄的歌名。 |
 | 收到團練網頁 | 桌機用瀏覽器開啟團隊匯出的 HTML。手機請用團隊提供的 HTTPS 網址。網頁已含全部聲部，團員免安裝、免登入。 |
-| 有 YouTube 連結 | 電腦版 Chrome 開啟本機練習室，按「加入歌曲」，貼到 YouTube 欄並按 Enter。看著影片選段，按紅鍵分享目前分頁和音訊，錄完自動分離。 |
-| 有一份完整錄音 | 本機版按「加入歌曲」→「選擇檔案」。可試聽整首或選一段再分離。只有人聲時，展開「進階設定」勾選「清唱，沒有伴奏」。 |
+| 有 YouTube 連結 | 電腦版 Chrome 開啟練習室，按「加入歌曲」，貼到 YouTube 欄並按 Enter。看著影片選段，按紅鍵分享目前分頁和音訊，錄完自動分離。 |
+| 有一份完整錄音 | 按「加入歌曲」→「選擇檔案」。可試聽整首或選一段再分離。只有人聲時，展開「進階設定」勾選「清唱，沒有伴奏」。 |
 | 常用同一批錄音 | 本機版可從已授權的曲庫按歌名或已登錄的分享網址選歌。錄音不會因為匯入就自動加入曲庫。 |
 
 ## 在同一頁看影片、選段和錄音
 
-1. 用電腦版 Chrome 開啟[本機練習室](http://localhost:8765/)。按「加入歌曲」，貼上連結後按 Enter 或「載入影片」。載入影片才會連線 YouTube。
+1. 用電腦版 Chrome 開啟[正式站](https://trackmancer.halila.workers.dev/)或[本機練習室](http://localhost:8765/)。按「加入歌曲」，貼上連結後按 Enter 或「載入影片」。載入影片才會連線 YouTube。
 2. 選「整首」，或拖動選區兩端。拖移中間可平移整段。點選區內跳播，拖黑線可定位。按播放或空白鍵試聽，按停止回選段開頭。上下鍵調影片音量，左右鍵移動 5 秒，加 Shift 改成 1 秒。時間框可選填。
 3. 按「錄製」。在 Chrome 分享視窗選**目前的練習室分頁**，勾選分享分頁音訊並確認。請留在該頁，避免其他聲音一起播出。錄製會花和選段相同的時間。每次錄製都需重新授權，沒有麥克風或選檔步驟。
-4. 錄完自動停止分享。處理畫面顯示曲名、選段和已等待時間。進度條表示正在處理，不估算完成百分比。分離後可獨聽、調整各聲部，或按「重新選段」回到同一部影片。取消錄製會保留選段。按「取消等待」會回到選段畫面。選段和清唱設定不變時，按「重試」就能接回原本的處理。若處理失敗，重試會重新送出同一份錄音。
+4. 錄完自動停止分享。本機版在電腦上分離，正式站將選取的音訊上傳到 Azure 分離，不上傳畫面或影片連結。處理畫面顯示曲名、選段和已等待時間。進度條表示正在處理，不估算完成百分比。分離後可獨聽、調整各聲部，或按「重新選段」回到同一部影片。取消錄製會保留選段。按「取消等待」會回到選段畫面。選段和清唱設定不變時，按「重試」就能接回原本的處理。若處理失敗，重試會重新送出同一份錄音。
 
 預設選前 60 秒，較短的影片選整首。帶時間的連結會帶入選段，只有起點時往後取最多 30 秒。每次可選 1 秒至 10 分鐘。只有人聲時，展開「進階設定」勾選「清唱，沒有伴奏」。遇到廣告、緩衝、影片限制嵌入或直播時，可能無法取得完整片段。錄製中斷時請先試聽，再重新錄製。
 
-**使用範圍**　這是本機實驗功能。[YouTube 開發者政策 III.I.7](https://developers.google.com/youtube/terms/developer-policies) 限制拆分或修改 API 提供的影音內容。Chrome 的分享同意只授予分頁存取權。請先確認平台許可和素材授權均涵蓋錄製、分離及預定用途。未確認前請使用自己的本機錄音。此功能未公開部署。
+**使用範圍**　[YouTube 開發者政策 III.I.7](https://developers.google.com/youtube/terms/developer-policies) 限制拆分或修改 API 提供的影音內容。Chrome 的分享同意只授予分頁存取權。請先確認平台許可和素材授權均涵蓋錄製、分離及預定用途。未確認前請使用自己的本機錄音。
 
 ### 其他音源
 
-按「改用本機錄音」可以使用曲庫配對、自己選的錄音或演出影片。在波形上試聽和拖動兩端。這個選項才會讀取你曾明確保存的瀏覽器副本。要移除副本，請在這裡按「移除此瀏覽器的副本」。從離線檔貼上影片連結後，可按「在本機版開啟影片並選段」。新分頁只帶入影片 ID 和選段時間。
+按「改用本機錄音」可選擇自己的錄音或演出影片。本機版也能依影片連結配對本機曲庫。在波形上試聽和拖動兩端。只有在這裡按「在此瀏覽器記住整份檔案」才會儲存副本。正式站和本機版各自保存。分頁錄音不會自動存檔。要移除副本，請在這裡按「移除此瀏覽器的副本」。從離線檔貼上影片連結後，可按「在本機版開啟影片並選段」。新分頁只帶入影片 ID 和選段時間。
 
 ## 調整混音
 
@@ -66,7 +66,7 @@ docker compose ps
 
 這台 Mac 已安裝分離引擎。服務關閉後，雙擊 [啟動練習室.command](啟動練習室.command) 並保留終端機視窗。結束時按 Control+C。服務僅監聽 127.0.0.1。其他裝置開啟同一個本機網址，無法連到這台電腦。
 
-在新的 Apple Silicon Mac 上，解壓縮完整套件後需要 [uv](https://docs.astral.sh/uv/getting-started/installation/)。第一次啟動會下載 Python 3.11、相依套件和模型。從原始碼安裝時，執行 `bash server/setup.sh`、`npm ci` 和 `npm run build`。升級本機版時也要重新打包前端，確保首頁與 API 版本一致。已安裝完成的本機練唱不需雲端帳號。離線版可選曲、匯入分軌或 MIDI、裁切錄音及下載 WAV。本機版和已設定 API 的網頁版都能分離單曲及匯出練習頁。分頁錄音限本機版。
+在新的 Apple Silicon Mac 上，解壓縮完整套件後需要 [uv](https://docs.astral.sh/uv/getting-started/installation/)。第一次啟動會下載 Python 3.11、相依套件和模型。從原始碼安裝時，執行 `bash server/setup.sh`、`npm ci` 和 `npm run build`。升級本機版時也要重新打包前端，確保首頁與 API 版本一致。已安裝完成的本機練唱不需雲端帳號。離線版可選曲、匯入分軌或 MIDI、裁切錄音及下載 WAV。本機版和已設定 API 的網頁版都能分離單曲及匯出練習頁。分頁錄音需使用電腦版 Chrome，離線檔不提供錄音。
 
 ### 自動分離的限制
 
@@ -116,7 +116,7 @@ npm run test:all
 - `tests.prepare_voices` 預設用 M1 與 M3 混成 8 秒 WAV 和 WebM。另準備六組雙聲部給混音和匯出測試。產物放在 Git 忽略的 `tests/fixtures/voices/`。
 - 另用已授權的帶伴奏錄音測試時，先將 `VOCAL_HARMONY_WAV` 設為已確認有重疊和聲的本機 WAV 路徑，執行 `.venv/bin/python -m tests.prepare_voices "$VOCAL_HARMONY_WAV" --start 4`。選段及錄音使用第 4 到 12 秒，Chrome 匯入使用整份錄音。指令會覆寫上次產生的測試片段。私人錄音不隨專案發佈。更換歌曲可能改變模型回報的聲部數。
 - `npm test` 在 `.test-dist/` 打包並跑前端測試。`npm run test:engine` 使用這份檔案，跑 Python 和瀏覽器測試。Playwright 自行啟動臨時曲庫與 `http://localhost:18765/`，占用時停止，不共用日常練習室。只驗證貼上連結、離線跳轉與匯入時，用 `npx playwright test -c playwright.engine.config.ts --project vocals`。
-- `npm run test:deployment` 會打包兩個版本，在 18971 和 18972 埠測試跨域分離、gzip 回傳、混音與斷網重開。也可單獨執行 `.venv/bin/python -m pytest -q tests/test_deployment.py` 驗證 API 設定、來源和無損傳輸。
+- `npm run test:deployment` 會打包兩個版本，在 18971 和 18972 埠測試影片選段、分頁錄音、跨域分離、gzip 回傳、混音與斷網重開。錄音測試以真人和聲影片代替 YouTube 串流。也可單獨執行 `.venv/bin/python -m pytest -q tests/test_deployment.py` 驗證 API 設定、來源和無損傳輸。
 - `.venv/bin/python -m tests.choir --strict` 可單獨量測真人聲部分離。完整指令 `npm run test:all` 會跑完各階段，任一階段失敗即回傳非零結束碼。
 - 只檢查網址、時間選段及混音增益邏輯時，可用 `npx playwright test tests/clip.spec.ts tests/mix.spec.ts --project unit`。指針測試會讀取已準備好的真人和聲 WAV。
 

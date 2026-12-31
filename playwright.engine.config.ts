@@ -1,14 +1,11 @@
-import { chromiumStudio } from './tests/browser'
+import { chromiumStudio, tabCapture } from './tests/browser'
 import { defineConfig } from '@playwright/test'
 
 export default defineConfig({
   testDir: 'tests',
   projects: [
     { name: 'vocals', testMatch: /vocals\.spec\.ts/, use: chromiumStudio },
-    { name: 'tab', testMatch: /tab[.]spec[.]ts/, use: {
-      channel: 'chromium',
-      launchOptions: { args: ['--auto-accept-this-tab-capture', '--enable-gpu'], ignoreDefaultArgs: ['--mute-audio'] }
-    } },
+    { name: 'tab', testMatch: /tab[.]spec[.]ts/, use: tabCapture },
     { name: 'local', testMatch: /engine\.spec\.ts/, use: chromiumStudio },
     ...(['chromium', 'webkit'] as const).map(browserName => ({
       name: 'share-' + browserName,

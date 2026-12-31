@@ -1,14 +1,19 @@
 import { defineConfig } from '@playwright/test'
-import { chromiumStudio } from './tests/browser'
+import { chromiumStudio, tabCapture } from './tests/browser'
 
 const baseURL = 'http://localhost:18971'
+const apiOrigin = 'http://localhost:18972'
 export default defineConfig({
   testDir: 'tests',
-  testMatch: /deployment\.spec\.ts/,
+  workers: 1,
+  projects: [
+    { name: 'deployment', testMatch: /deployment\.spec\.ts/, use: chromiumStudio },
+    { name: 'remote-tab', testMatch: /tab\.spec\.ts/, use: tabCapture, metadata: { apiOrigin } }
+  ],
   timeout: 90000,
-  use: { ...chromiumStudio, baseURL },
+  use: { baseURL },
   webServer: [
     { command: '.venv/bin/python -m http.server 18971 --bind 127.0.0.1 --directory .test-dist/remote', url: baseURL },
-    { command: '.venv/bin/python -m tests.serve --split', url: 'http://localhost:18972/health' }
+    { command: '.venv/bin/python -m tests.serve --split', url: apiOrigin + '/health' }
   ]
 })

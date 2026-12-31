@@ -75,7 +75,8 @@ export function initClip(pause: () => void, submit: Submit, onReplacement?: () =
       : '選擇音檔或演出影片。MP4 和 MOV 需瀏覽器支援音訊解碼。'
     if (video && location.protocol === 'file:') {
       get('#clipNote').textContent = '在本機版看影片、拖曳選段並錄音分離。若只想剪輯自己的錄音，可在下方選擇檔案並匯出 WAV。'
-    } else if (!deployment.canSeparate) get('#clipNote').textContent += ' 此版本可匯出 WAV，分離需啟動本機版。'
+    } else if (!deployment.canSeparate) get('#clipNote').textContent += ' 此版本可匯出 WAV，分離請使用正式站或本機版。'
+    else if (video && !deployment.local) get('#clipNote').textContent += ' 分離時會上傳選取的音訊。'
     if (!dialog.open) dialog.showModal()
     dialog.scrollTop = 0
     whole.focus({ preventScroll: true })
@@ -88,7 +89,7 @@ export function initClip(pause: () => void, submit: Submit, onReplacement?: () =
       setRange({ start: NaN, end: NaN })
     }
     if (read) void loadRecording(read)
-    else if (deployment.local && video) {
+    else if (deployment.canSeparate && video) {
       const id = video
       void loadRecording(() => readSaved(id), true)
     }
@@ -130,7 +131,7 @@ async function loadRecording(read: Read, saved?: boolean): Promise<void> {
     task.signal.throwIfAborted()
     currentFile = { name: source.name, size: source.size, lastModified: source.lastModified }
     showRecording(audio, source.name)
-    if (deployment.local && video && saved !== undefined) offerSave(video, source, saved)
+    if (deployment.canSeparate && video && saved !== undefined) offerSave(video, source, saved)
     const range = selection()
     if (suggestedEnd && range && range.start + 1 <= audio.duration && range.end > audio.duration) {
       end.value = formatClipPosition(audio.duration)

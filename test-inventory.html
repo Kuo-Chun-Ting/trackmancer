@@ -105,7 +105,7 @@
   <aside>
     <header>
       <h1>Test Inventory</h1>
-      <p>依<a href="PROJECT.md">測試音訊規則</a>使用真人和聲。整合測試使用 18765，Docker 驗收使用 18766，另在 18967 驗收操作。案例數含未達標項目，詳見<a href="VERIFICATION.md">驗收結果</a>。</p>
+      <p>依<a href="PROJECT.md">測試音訊規則</a>使用真人和聲。本機版使用 18765，分開部署使用 18971 和 18972，Docker 驗收使用 18766。案例數含未達標項目，詳見<a href="VERIFICATION.md">驗收結果</a>。</p>
       <p id="total" role="status"></p>
       <button id="menu" aria-expanded="false" aria-controls="scopes">
         <svg aria-hidden="true" viewBox="0 0 20 20"><rect x="1.5" y="3" width="17" height="14" rx="2"/><path d="M8 3v14"/></svg>目錄
@@ -170,9 +170,25 @@
         <article data-test="test_recordClip_when_{trimmed,whole}_then_real_tab_audio_feeds_model_once" data-count="2">
           <h2>Chromium 分頁錄音後直接分離</h2>
           <dl>
-            <dt>Arrange</dt><dd>在獨立 Chromium 中播放同一段真人和聲影片，只允許分享目前分頁。</dd>
+            <dt>Arrange</dt><dd>本機版與分開部署版各用獨立 Chromium 播放同一段真人和聲影片，只允許分享目前分頁。確認只有分開部署版在錄製前提示上傳。</dd>
             <dt>Act</dt><dd>分別錄下第 2 至 6 秒及整首，將第二軌歸零，重選片段後換曲。</dd>
-            <dt>Assert</dt><dd>錄製時顯示錄音計時，隱藏處理畫面。每次只送出一份錄音，幀數正確。抽查 2 秒，每 100 毫秒在前後 100 毫秒內對齊。正確片段平均相關大於 0.65，相差兩秒的錯段低於 0.65。分享結束，推桿數與模型輸出一致。可歸零和重選，換曲後重選入口消失。</dd>
+            <dt>Assert</dt><dd>錄製時顯示錄音計時，隱藏處理畫面。每次只向指定的分離服務送出一份錄音，幀數正確。抽查 2 秒，每 100 毫秒在前後 100 毫秒內對齊。正確片段平均相關大於 0.65，相差兩秒的錯段低於 0.65。分享結束，推桿數與模型輸出一致。可歸零和重選，換曲後重選入口消失。</dd>
+          </dl>
+        </article>
+        <article data-test="test_editor_when_opening_video_link_then_restores_range_without_recording">
+          <h2>從連結開啟剪輯器</h2>
+          <dl>
+            <dt>Arrange</dt><dd>本機版和分開部署版使用同一份真人二部影片。</dd>
+            <dt>Act</dt><dd>直接開啟帶有影片代碼及 2 到 6 秒選段的練習室連結。</dd>
+            <dt>Assert</dt><dd>保留起訖時間，可以錄製。尚未分享分頁或傳送音訊。</dd>
+          </dl>
+        </article>
+        <article data-test="test_editor_when_using_saved_file_then_keeps_range_without_uploading">
+          <h2>改用自己的錄音</h2>
+          <dl>
+            <dt>Arrange</dt><dd>拖曳選取二部和聲的第 2 到 6 秒。</dd>
+            <dt>Act</dt><dd>改用本機錄音，選檔並記住副本。重新整理，從同一影片回到錄音後移除副本。</dd>
+            <dt>Assert</dt><dd>兩版皆保留選段，網頁版顯示上傳提示。保存和讀取副本不會錄音或上傳。</dd>
           </dl>
         </article>
         <article data-test="test_recordClip_when_cancelled_then_releases_share_and_preserves_selection">

@@ -11,6 +11,7 @@ import ClipTimeline from './ClipTimeline.vue'
 
 const props = defineProps<{
   initialLink: string
+  uploadsAudio: boolean
   previous?: VideoSelection
   separate: (audio: AudioBuffer, title: string, selection: VideoSelection, whole: boolean) => Promise<void>
 }>()
@@ -40,7 +41,7 @@ const messages: Record<string, string> = {
   'youtube100': 'YouTube 找不到影片，或影片已設為私人（錯誤 100）。',
   'youtube101': 'YouTube 不允許在此頁嵌入這部影片（錯誤 101）。',
   'youtube150': 'YouTube 不允許在此頁嵌入這部影片（錯誤 150）。',
-  'youtube153': 'YouTube 無法辨識播放來源（錯誤 153）。請在 Chrome 開啟本機練習室。',
+  'youtube153': 'YouTube 無法辨識播放來源（錯誤 153）。請用電腦版 Chrome 直接開啟練習室。',
   'autoplay': '瀏覽器阻止了自動播放。請按播放鍵試聽。',
   'source': '請確認影片並以正常速度播放。',
   'sync': '播放時間與錄音不同步。若有廣告或影片正在載入，請等播放恢復後再錄一次。',
@@ -351,7 +352,7 @@ function back(): void {
           </template>
           <!-- It stays down while recording. Disabling it would drop the focus, and Escape would no longer cancel. -->
           <button type="button" class="clip-record" :disabled="!recording && (dragging || framePending)" :aria-pressed="recording" :aria-disabled="recording"
-            aria-label="錄製" aria-description="錄製時請分享這個分頁和音訊，並留在本頁。" @click="record">
+            aria-label="錄製" aria-describedby="recordTip" @click="record">
             <svg viewBox="0 0 24 24" aria-hidden="true">
               <circle cx="12" cy="12" r="11" fill="none" stroke="currentColor" stroke-width="1.5" />
               <circle cx="12" cy="12" r="7.5" fill="currentColor" />
@@ -361,7 +362,7 @@ function back(): void {
         </div>
       </ClipTimeline>
       <div v-if="unrecordable" class="clip-notice" role="alertdialog" aria-label="錄製">
-        <p>請用電腦版 Chrome 開啟本機練習室，分享這個分頁並勾選音訊。</p>
+        <p>請用電腦版 Chrome 開啟練習室，分享這個分頁並勾選音訊。</p>
         <button type="button" :aria-label="'關閉'" @click="dismissNotice"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M6 18 18 6" /></svg></button>
       </div>
       </div>
@@ -378,7 +379,7 @@ function back(): void {
         </details>
       </div>
       <p v-if="videoId && duration > MAX_AUDIO_SECONDS">影片超過 10 分鐘，請拖曳選取要練的片段。</p>
-      <p v-if="videoId" class="clip-tip">錄製時請分享目前分頁和音訊。僅限獲准錄製及分離的內容。</p>
+      <p v-if="videoId" id="recordTip" class="clip-tip">請分享目前分頁和音訊。<template v-if="uploadsAudio">錄完會上傳選段音訊以分離聲部。</template>僅限獲准錄製及分離的內容。</p>
       <button v-if="!recording && lastTake?.range === range" id="retryTake" type="button"
         aria-description="沿用剛才的錄音" @click="separateTake">重試</button>
       <button type="button" id="youtubeLocal" @click="emit('local', link, duration && !whole ? range : undefined)">改用本機錄音</button>

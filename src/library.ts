@@ -53,7 +53,7 @@ export function initLibrary(load: (song: Song) => void, pause: () => void, playD
   }
 
   function openSource(link: string, read?: (signal: AbortSignal) => Promise<File>, previous?: VideoSelection): void {
-    if (!deployment.local) return clip.open(link, read)
+    if (!deployment.canSeparate) return clip.open(link, read)
     if (editor) closeVideo()
     pause()
     problem.textContent = ''
@@ -86,6 +86,7 @@ export function initLibrary(load: (song: Song) => void, pause: () => void, playD
     editor = createApp(ClipEditor, {
       previous,
       initialLink: link,
+      uploadsAudio: !deployment.local,
       onBack: () => {
         if (!fromLibrary) return dialog.close()
         closeVideo()
@@ -291,10 +292,8 @@ function showProgress(message: string, range?: ClipRange): () => void {
 function setupOptions(): void {
   const file = location.protocol === 'file:'
   const edition = deployment.local ? '本機版' : file ? '離線練習檔' : practice ? '團練分享頁' : '網頁版'
-  if (!deployment.local && deployment.canSeparate) {
-    get('#fileInfo').prepend('分離時會上傳音訊。')
-    get('#noExport').textContent = '分離歌曲後，就能匯出離線練習網頁。'
-  }
+  if (!deployment.local && deployment.canSeparate) get('#fileInfo').prepend('分離時會上傳音訊。')
+  if (deployment.canSeparate) get('#noExport').textContent = '分離歌曲後，就能匯出離線練習網頁。'
   get('#edition').textContent = edition
   document.title += ' · ' + edition
   get('#fileHelp').hidden = !file
@@ -302,5 +301,5 @@ function setupOptions(): void {
   get('#localVoiceMode').hidden = !deployment.canSeparate
   get('#offline').hidden = deployment.canSeparate
   get('#goLocal').hidden = !file
-  if (!deployment.local) get('#videoNotice').textContent = '可預覽影片並剪輯自己的錄音'
+  if (!deployment.canSeparate) get('#videoNotice').textContent = '可預覽影片並剪輯自己的錄音'
 }
