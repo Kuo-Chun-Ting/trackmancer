@@ -1,0 +1,20 @@
+# Only send build inputs. Exclude private recordings, credentials and local caches.
+**
+!Dockerfile
+!package.json
+!package-lock.json
+!index.html
+!tsconfig.json
+!vite.config.ts
+!playwright*.config.ts
+!src/
+!src/**
+!tests/
+tests/**
+!tests/*.ts
+!server/
+server/**
+!server/*.py
+!server/requirements.txt
+!server/docker-constraints.txt
+!server/models.txt

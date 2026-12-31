@@ -1,6 +1,22 @@
 # 需要管理者處理的事項
 
-本機版、內建三首和匯出網頁均免帳號。下列選項依團隊需要啟用。
+本機版、真人合唱示範和匯出練習頁均免帳號。下列選項依團隊需要啟用。
+
+## 本機部署方式
+
+從 [Docker Compose 啟動說明](README.md#用-docker-compose-啟動) 開始。沿用 piano-accompaniment 本機版的單容器、分階段建置、非 root 帳號、健康檢查與本機連接埠。兩個專案的差異如下。
+
+| 項目 | piano-accompaniment | Trackmancer |
+| --- | --- | --- |
+| 網站 | Nuxt 需要 Node.js，呼叫 Python 分析 | Node.js 只負責打包。FastAPI 提供 HTML、音軌分離和匯出 |
+| 模型 | 約 2.42 GB，先下載到主機再唯讀掛載 | 約 168 MiB，建置時下載並核對 SHA-256，保留在獨立映像層 |
+| 使用者資料 | 掛載資料卷與模型目錄 | 唯讀掛載本機曲庫。匯出檔由瀏覽器下載 |
+
+Trackmancer 的匯出功能需要同一份 HTML 內嵌音軌，瀏覽器也從相同網址呼叫 API。用一個服務就能處理兩者。Python 以單一 worker 執行，保留既有的一次一首限制，避免載入多份模型。
+
+Mac 和 Docker 共用 `server/requirements.txt`、`server/models.txt` 與模型下載程式 `server/prepare_models.py`。另用 `server/docker-constraints.txt` 固定 Linux 容器實測的間接套件版本。升級套件時一併檢查這份清單，再用獨立埠驗收。
+
+piano 的雲端版將靜態網站放在 Cloudflare Pages，API 跑在 Azure Container Apps。這份 Compose 只供本機使用。若要公開服務，須另行處理適用的模型授權、主機與來源驗證、存取權和錄音隱私。預設沒有掛載 AWS 設定或啟用 S3。下方 S3 範例使用 Mac 啟動腳本。
 
 從舊版升級時，請將啟動設定中的曲庫路徑、儲存貯體與區域依序改用 `TRACKMANCER_LIBRARY`、`TRACKMANCER_BUCKET`、`TRACKMANCER_REGION`，保留原值並重啟服務。舊變數名稱不再生效。未設定時會讀取專案內的 `library/`，並隱藏分享按鈕。
 

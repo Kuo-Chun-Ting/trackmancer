@@ -1,0 +1,12 @@
+services:
+  web:
+    build: .
+    init: true
+    ports:
+      - "127.0.0.1:${PORT:-8765}:8765"
+    volumes:
+      - type: bind
+        source: ${TRACKMANCER_LIBRARY:-./library}
+        target: /app/library
+        read_only: true
+    restart: unless-stopped

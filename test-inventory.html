@@ -105,7 +105,7 @@
   <aside>
     <header>
       <h1>Test Inventory</h1>
-      <p>依<a href="PROJECT.md">測試音訊規則</a>使用真人和聲。整合測試使用 18765，另在 18967 驗收操作。案例數含未達標項目，詳見<a href="VERIFICATION.md">驗收結果</a>。</p>
+      <p>依<a href="PROJECT.md">測試音訊規則</a>使用真人和聲。整合測試使用 18765，Docker 驗收使用 18766，另在 18967 驗收操作。案例數含未達標項目，詳見<a href="VERIFICATION.md">驗收結果</a>。</p>
       <p id="total" role="status"></p>
       <button id="menu" aria-expanded="false" aria-controls="scopes">
         <svg aria-hidden="true" viewBox="0 0 20 20"><rect x="1.5" y="3" width="17" height="14" rx="2"/><path d="M8 3v14"/></svg>目錄
@@ -464,6 +464,16 @@
           </dl>
         </article>
       </section>
+      <section class="scope" data-name="Docker 部署" data-file="tests/docker_smoke.py">
+        <article data-test="check_studio">
+          <h2>從真人和聲混音分離到離線練習頁</h2>
+          <dl>
+            <dt>Arrange</dt><dd>以獨立的本機埠啟動容器，將 How Long Choir 的 M1 與 M3 前四秒混成一首歌。</dd>
+            <dt>Act</dt><dd>讀取首頁與曲庫，以一般模式分離混音，匯出練習頁並解碼內嵌的 FLAC。</dd>
+            <dt>Assert</dt><dd>只有首頁帶本機引擎標記。曲庫回傳清單，分出二至四條人聲和一條伴奏，重組最大誤差不超過 10⁻⁶。匯出的各軌皆為 24 kHz，縮放後與原分軌的誤差不超過一個 16 位元取樣單位。</dd>
+          </dl>
+        </article>
+      </section>
       <section class="scope" data-name="手機團練網頁" data-file="tests/share.spec.ts">
         <article data-test="test_practice_when_opening_five_tracks_on_mobile_then_plays_without_other_requests" data-count="2">
           <h2>手機瀏覽器開啟三分鐘練習網頁</h2>
@@ -671,6 +681,32 @@
             <dt>Arrange</dt><dd>提供 44.1 kHz 取樣率及多出 3 幀的總幀數。</dd>
             <dt>Act</dt><dd>計算原檔和片段的偏移量與長度。</dd>
             <dt>Assert</dt><dd>整首保留最後 3 幀。拒絕過長、逆向、負值、非數字、過短和超出檔尾的選段。</dd>
+          </dl>
+        </article>
+      </section>
+      <section class="scope" data-name="模型下載與快取" data-file="tests/test_prepare_models.py">
+        <article data-test="test_download_when_cache_matches_then_skips_network">
+          <h2>已驗證的模型檔可離線重用</h2>
+          <dl>
+            <dt>Arrange</dt><dd>準備雜湊值相符的設定檔。</dd>
+            <dt>Act</dt><dd>執行模型下載流程。</dd>
+            <dt>Assert</dt><dd>不發送網路請求。</dd>
+          </dl>
+        </article>
+        <article data-test="test_download_when_interrupted_then_installs_only_verified_file">
+          <h2>下載中斷後重試</h2>
+          <dl>
+            <dt>Arrange</dt><dd>模擬連線中斷、檔案不完整，最後收到完整設定檔。</dd>
+            <dt>Act</dt><dd>下載並核對 SHA-256。</dd>
+            <dt>Assert</dt><dd>只留下完整的檔案。</dd>
+          </dl>
+        </article>
+        <article data-test="test_download_when_checksum_keeps_failing_then_preserves_existing_file">
+          <h2>驗證持續失敗時保留原檔</h2>
+          <dl>
+            <dt>Arrange</dt><dd>已有舊設定檔，下載內容始終不完整。</dd>
+            <dt>Act</dt><dd>嘗試更新設定檔。</dd>
+            <dt>Assert</dt><dd>回報驗證失敗，保留舊檔並清除暫存檔。</dd>
           </dl>
         </article>
       </section>

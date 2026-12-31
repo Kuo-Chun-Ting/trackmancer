@@ -4,6 +4,23 @@
 
 本機首頁開啟 3D 錄音室，預載 [How Long Choir 真人合唱](tests/fixtures/how-long/README.md)。按播放就能試聽，重新整理不會載入上次匯入的檔案。匯出的離線練習檔內含歌曲，重新整理仍會開啟同一份檔案。網址有 `#song=` 時會依它選曲。打開「使用說明」，按「回到原練習曲」可回到檔案內的歌曲。
 
+## 用 Docker Compose 啟動
+
+啟動 Docker Desktop，在專案根目錄執行以下指令。若已用 Mac 啟動腳本占用 8765，先在該終端機按 Control+C。
+
+```sh
+docker compose up --build -d
+docker compose ps
+```
+
+看到 `healthy` 後開啟 [localhost:8765](http://localhost:8765/)。第一次建置會下載前後端套件與約 168 MiB 的模型，並在斷網環境試載模型。只需要 Docker，免裝本機 Node.js、Python 或另跑模型安裝指令。
+
+- 更新程式後再執行 `docker compose up --build -d`。只改前端時會沿用 Python 套件和模型快取。
+- 查看啟動紀錄用 `docker compose logs -f web`。停止服務用 `docker compose down`，電腦上的曲庫仍會保留。
+- 要更換連接埠或曲庫，在專案根目錄的 `.env` 分行填入 `PORT=8766` 或 `TRACKMANCER_LIBRARY=/你的曲庫絕對路徑`，再執行 `docker compose up -d`。離線練習頁的本機入口固定指向 8765。
+
+容器只對本機開放，唯讀掛載 `library/`。使用者錄音、私人曲庫、雲端憑證都不會複製進映像。詳見[部署說明](SETUP.md#本機部署方式)。
+
 ## 開始練唱
 
 | 手邊有什麼 | 怎麼開始 |
@@ -45,6 +62,8 @@
 
 ## 本機版
 
+### 直接在 Mac 啟動
+
 這台 Mac 已安裝分離引擎。服務關閉後，雙擊 [啟動練習室.command](啟動練習室.command) 並保留終端機視窗。結束時按 Control+C。服務僅監聽 127.0.0.1。其他裝置開啟同一個本機網址，無法連到這台電腦。
 
 在新的 Apple Silicon Mac 上，解壓縮完整套件後需要 [uv](https://docs.astral.sh/uv/getting-started/installation/)。第一次啟動會下載 Python 3.11、相依套件和模型。使用既有原始碼時可執行 `bash server/setup.sh`。已安裝完成的本機練唱不需雲端帳號。離線版可選曲、匯入分軌或 MIDI、裁切錄音及下載 WAV。單曲分離、分頁錄音和匯出分離後的練習網頁需本機版。
@@ -70,7 +89,19 @@
 
 所有音訊都須遵守[測試音訊規則](PROJECT.md)。模型量測使用專案內的 [How Long Choir 真人分軌](tests/fixtures/how-long/README.md)。先把分軌混成一首歌，模型只讀混音。分離品質與播放器能否靜音分開驗收。
 
-建議使用 Node.js 24 以上。開發可用 `npm run dev`。正式版由 `npm run build` 更新 `dist/`，使用者入口保留在 [localhost:8765](http://localhost:8765/)。
+建議使用 Node.js 24 以上。開發可用 `npm run dev`。直接在 Mac 啟動的版本由 `npm run build` 更新 `dist/`。Docker 版會在建置時自行打包。
+
+### 驗收 Docker 版
+
+本機測試工具需要 `server/setup.sh` 建立的 Python 環境。以下指令用獨立的 18766 埠測試真實模型，核對混音重組與離線匯出的每條 FLAC，保留日常的 8765 服務。
+
+```sh
+PORT=18766 docker compose -p trackmancer-qa up --build -d --wait --wait-timeout 120
+.venv/bin/python -m tests.docker_smoke http://localhost:18766
+PORT=18766 docker compose -p trackmancer-qa down
+```
+
+### 其他測試
 
 測試需要 FFmpeg、Google Chrome、uv 和下列套件。從專案根目錄執行。
 
