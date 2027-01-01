@@ -66,7 +66,7 @@ flowchart LR
     A[分軌錄音] --> B[瀏覽器逐檔解碼]
     C[多軌 MIDI] --> D[Tone.js MIDI 解析]
     D --> E[合成母音]
-    F[How Long Choir 真人示範] --> G
+    F[不該 · 雙人合唱示範] --> G
     B --> G[統一取樣率與長度]
     E --> G
     G --> H[Bungee Web]

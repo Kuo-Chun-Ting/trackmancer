@@ -1,8 +1,11 @@
 import { expect, type Page, type Response } from '@playwright/test'
 
 export async function expectDemo(page: Page): Promise<void> {
-  await expect(page.locator('#title')).toHaveText('How Long Choir', { timeout: 15000 })
-  await expect(page.locator('#mixer input[type=range]')).toHaveCount(5)
+  await expect(page.locator('#title')).toHaveText('不該', { timeout: 15000 })
+  await expect(page.locator('#duration')).toHaveText('0:14')
+  await expect(page.locator('#ensemble')).toHaveText('2')
+  await expect(page.locator('#mixer input[type=range]')).toHaveCount(3)
+  await expectChannels(page, ['伴奏與殘音', '人聲 1', '人聲 2'])
   await expect(page.locator('#play')).toHaveAttribute('aria-label', '播放')
   await expect(page.locator('#position')).toHaveValue('0')
 }

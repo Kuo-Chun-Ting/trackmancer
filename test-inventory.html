@@ -324,7 +324,7 @@
         <article data-test="test_search_when_using_title_or_link_then_embedded_vocals_need_no_files" data-count="3">
           <h2>用歌名搜尋與連結重開曲目</h2>
           <dl>
-            <dt>Arrange</dt><dd>確認離線入口可開啟真人示範。再開啟內嵌四組各 4 秒真人和聲的《重唱練習》。</dd>
+            <dt>Arrange</dt><dd>從離線入口播放〈不該〉，停止後確認長度為 14 秒，顯示一軌伴奏與兩軌人聲。再開啟內嵌四組各 4 秒真人和聲的《重唱練習》。</dd>
             <dt>Act</dt><dd>換曲後搜尋「重唱」並按 Enter，將第二軌歸零。重整頁面後播放，再貼未登錄的 Spotify 連結。</dd>
             <dt>Assert</dt><dd>四軌標示為其餘聲音與編號 01 至 03 的人聲，時長 4 秒，第二軌為 0%。網址含 #song=practice，重整後可播放同曲。未登錄連結提示不會擷取串流音訊。</dd>
           </dl>
@@ -350,7 +350,7 @@
         <article data-test="test_studio_when_importing_too_many_vocals_then_shows_limit_and_keeps_previous_mix">
           <h2>匯入超過四組分軌</h2>
           <dl>
-            <dt>Arrange</dt><dd>在示範曲將 04 靜音。</dd>
+            <dt>Arrange</dt><dd>在示範曲將 02 靜音。</dd>
             <dt>Act</dt><dd>同時匯入五組真人和聲分軌，關閉提示。</dd>
             <dt>Assert</dt><dd>提示可選 2 至 4 個音檔，原曲和靜音設定不變。</dd>
           </dl>
@@ -376,9 +376,9 @@
         <article data-test="test_mixer_when_two_fingers_slide_then_both_parts_change_during_playback">
           <h2>同時拖動兩軌</h2>
           <dl>
-            <dt>Arrange</dt><dd>在 Chromium 手機直向視窗開啟 3D 錄音室，播放 How Long Choir 真人和聲。</dd>
+            <dt>Arrange</dt><dd>在 Chromium 手機直向視窗開啟 3D 錄音室，播放〈不該〉雙人合唱選段。</dd>
             <dt>Act</dt><dd>兩指同時把人聲 01 推到頂、02 拉到底。</dd>
-            <dt>Assert</dt><dd>只有一組五支直式推桿。人聲 01 為 100%、02 為 0%，其餘三軌音量不變，播放持續。</dd>
+            <dt>Assert</dt><dd>只有一組三支直式推桿。人聲 01 為 100%、02 為 0%，伴奏維持 65%，播放持續。</dd>
           </dl>
         </article>
         <article data-test="test_mixer_when_holding_and_dragging_diagonally_then_only_vertical_motion_changes_volume">
@@ -408,9 +408,9 @@
         <article data-test="test_studio_when_rotating_and_resizing_then_preserves_mix_loop_and_playback">
           <h2>旋轉手機與切換平板全景</h2>
           <dl>
-            <dt>Arrange</dt><dd>在 375 × 812 觸控視窗用方向鍵調整人聲 01，點按靜音 04，設定 0.75 倍速、5 至 20 秒循環，跳到第 8 秒。</dd>
-            <dt>Act</dt><dd>改成 812 × 375 橫向視窗後播放，再切換為 1024 × 768，使用滑鼠恢復人聲 04，最後點按停止。</dd>
-            <dt>Assert</dt><dd>三種尺寸都能看到首尾推桿與播放控制。橫向保留第 8 秒，平板全景保留音量、速度、循環及播放狀態。恢復音量為 75%，停止回到第 5 秒。</dd>
+            <dt>Arrange</dt><dd>在 375 × 812 觸控視窗開啟四部清唱練習檔，用方向鍵調整人聲 01，點按靜音 04，設定 0.75 倍速、5 至 7 秒循環，跳到第 5.5 秒。</dd>
+            <dt>Act</dt><dd>先縮至 500 × 320，再改成 812 × 375 橫向視窗後播放，再切換為 1024 × 768，使用滑鼠恢復人聲 04，最後點按停止。</dd>
+            <dt>Assert</dt><dd>四種尺寸都能看到首尾推桿與播放控制。橫向保留第 5.5 秒，平板全景保留音量、速度、循環及播放狀態。恢復音量為 80%，停止回到第 5 秒。</dd>
           </dl>
         </article>
       </section>

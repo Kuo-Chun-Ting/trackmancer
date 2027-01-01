@@ -2,6 +2,7 @@ import { expect, test, type Page } from '@playwright/test'
 import { execFileSync } from 'node:child_process'
 import { pathToFileURL } from 'node:url'
 import { resolve } from 'node:path'
+import { expectDemo } from './studio'
 import { vocalTracks } from './vocalFile'
 
 async function expectFourVoices(page: Page, backing: string): Promise<void> {
@@ -50,8 +51,8 @@ test('test_studio_when_importing_too_many_vocals_then_shows_limit_and_keeps_prev
   // Arrange
   await page.goto(pathToFileURL(resolve('.test-dist/index.html')).href)
   await expect(page.locator('body')).toHaveAttribute('data-controls', 'desk', { timeout: 15000 })
-  await expectFourVoices(page, '伴奏')
-  await page.locator('#mute4').click()
+  await expectDemo(page)
+  await page.locator('#mute2').click()
 
   // Act
   await page.locator('#import').click()
@@ -60,8 +61,8 @@ test('test_studio_when_importing_too_many_vocals_then_shows_limit_and_keeps_prev
   // Assert
   await expect(page.locator('#problem')).toContainText('2 至 4 個聲部音檔')
   await page.locator('#library .close').click()
-  await expectFourVoices(page, '伴奏')
-  await expect(page.locator('#level4')).toHaveValue('0')
+  await expectDemo(page)
+  await expect(page.locator('#level2')).toHaveValue('0')
 })
 
 test('test_studio_when_dragging_a_projected_fader_then_space_respects_mute_and_restores_volume', async ({ page }) => {

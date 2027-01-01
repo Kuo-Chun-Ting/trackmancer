@@ -234,8 +234,13 @@ test('test_search_when_using_title_or_link_then_embedded_vocals_need_no_files', 
   // Arrange
   await page.locator('#import').click()
   await expect(page.locator('#collection')).toBeHidden()
-  await expect(page.locator('#openSong')).toBeVisible()
-  await page.locator('#library .close').click()
+  await expect(page.locator('.demoName strong')).toHaveText('不該')
+  await expect(page.locator('.demoName small')).toContainText('0:14')
+  await page.locator('#openSong').click()
+  await expect(page.locator('#play')).toHaveAccessibleName('暫停')
+  await expect.poll(() => time(page)).toBeGreaterThan(0.1)
+  await page.locator('#stop').click()
+  await expectDemo(page)
   const url = 'https://trackmancer.test/voices.html'
   const audio = vocalTracks(4, 4).map(file => file.buffer.toString('base64'))
   const data = JSON.stringify({ title: '重唱練習', audio, acappella: true, scale: 1 })
